@@ -623,7 +623,8 @@ function renderCheck() {
     h('span', { class: 'whatif-from', text: `сейчас ${fmt(index.before, 2)}` }), arrowIcon(),
     h('strong', { 'data-testid': 'check-index-after', text: fmt(index.after, 2) }),
     h('span', { class: `delta ${tone(index.delta, 2)}`, text: same ? 'без изменений' : `изменение ${fmt(index.delta, 2)}` })),
-  h('p', { class: 'muted', text: 'Расчёт для события, опубликованного сейчас. Индекс на экране меняется только после добавления в ленту.' }));
+  h('p', { class: 'muted', text: check.result.can_add === false ? 'Расчёт для события, опубликованного сейчас. На этом показе новости в ленту не добавляются.'
+      : 'Расчёт для события, опубликованного сейчас. Индекс на экране меняется только после добавления в ленту.' }));
   const verdict = h('div', { class: 'verdict' }, badge(score.impact, 'big', 'check-impact'), h('div', null,
     h('p', { class: 'verdict-tone', text: score.relevant ? `Тональность: ${score.tone}` : 'Не касается компании' }),
     h('p', { class: 'muted', text: check.payload.title })));
@@ -636,6 +637,7 @@ function renderCheck() {
 }
 
 function checkActions() {
+  if (check.result?.can_add === false) return null; // a public demo: news are checked, not added
   const added = check.addedId != null;
   const btn = h('button', { class: `btn ${added ? 'btn-ghost' : 'btn-dark'}`, type: 'button', 'data-testid': added ? 'check-remove' : 'check-add',
     text: added ? 'Убрать из ленты' : 'Добавить в ленту и индекс', onclick: () => toggleManual(btn) });

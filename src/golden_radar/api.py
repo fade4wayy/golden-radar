@@ -15,7 +15,7 @@ from .db import connect
 from .index import parse_time
 from .kb import CATEGORIES
 from .scoring import score_news
-from .settings import DATA_DIR, WEB_DIR, collect_enabled
+from .settings import DATA_DIR, WEB_DIR, collect_enabled, manual_enabled
 
 UTC = timezone.utc
 
@@ -118,7 +118,10 @@ def check(request: CheckRequest) -> dict:
     conn = connect()
     try:
         out = {"score": views.score_public(score, base),
-               "index": views.what_if(conn, base, _now(), score, request.title), "id": None}
+               "index": views.what_if(conn, base, _now(), score, request.title), "id": None,
+               "can_add": manual_enabled()}
+        if request.add and not manual_enabled():
+            raise HTTPException(403, "manual entries are switched off on this server")
         if request.add:
             out["id"] = jobs.add_manual(conn, request.title, request.text, request.source, moment, base, model)
         return out
@@ -128,6 +131,8 @@ def check(request: CheckRequest) -> dict:
 
 @app.delete("/api/manual/{news_id}")
 def remove_manual(news_id: int) -> dict:
+    if not manual_enabled():
+        raise HTTPException(403, "manual entries are switched off on this server")
     conn = connect()
     try:
         deleted = conn.execute("DELETE FROM news WHERE id=? AND origin='manual'", (news_id,)).rowcount

@@ -8,6 +8,7 @@ services:
       - radar-data:/app/data      # the database survives restarts
     environment:
       GOLDEN_RADAR_COLLECT: "1"   # "0" turns the collection off: the service works on the stored data
+      GOLDEN_RADAR_MANUAL: "${GOLDEN_RADAR_MANUAL:-1}"   # "0" on a public demo: news are checked but not added to the feed
     restart: unless-stopped
 volumes:
   radar-data:

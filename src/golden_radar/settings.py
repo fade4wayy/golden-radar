@@ -18,6 +18,11 @@ def db_path() -> Path:
     return Path(os.environ.get("GOLDEN_RADAR_DB", DATA_DIR / "radar.sqlite"))
 
 
+def manual_enabled() -> bool:
+    """On a public demo visitors check news but do not add them to the feed and the index (GOLDEN_RADAR_MANUAL=0)."""
+    return os.environ.get("GOLDEN_RADAR_MANUAL", "1") != "0"
+
+
 def collect_enabled() -> bool:
     """Background collection can be switched off (tests, offline demo)."""
     return os.environ.get("GOLDEN_RADAR_COLLECT", "1") != "0"

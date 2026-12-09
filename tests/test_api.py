@@ -116,6 +116,14 @@ def test_batch_scores_a_list_and_gives_its_own_index(client):
     assert client.post("/api/batch", json={"items": []}).status_code == 422
 
 
+def test_a_public_demo_checks_news_but_does_not_take_them_into_the_feed(client, monkeypatch):
+    monkeypatch.setenv("GOLDEN_RADAR_MANUAL", "0")
+    checked = client.post("/api/check", json={"title": "На руднике Джеруй обрушение, погиб рабочий"})
+    assert checked.status_code == 200 and checked.json()["score"]["impact"] < 0 and checked.json()["can_add"] is False
+    assert client.post("/api/check", json={"title": "На руднике Джеруй обрушение", "add": True}).status_code == 403
+    assert client.delete("/api/manual/1").status_code == 403
+
+
 def test_manual_event_moves_the_index_and_can_be_removed(client):
     start = client.get("/api/overview").json()["index"]["value"]
     added = client.post("/api/check", json={"title": "На руднике Джеруй обрушение, погиб рабочий", "add": True}).json()
