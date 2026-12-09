@@ -66,10 +66,40 @@ def _compile(pattern: str) -> re.Pattern[str]:
     return re.compile(f"(?<![{_WORD}])" + _GAP.join(parts) + f"(?![{_WORD}])")
 
 
-def negated(text: str, start: int, negations: frozenset[str]) -> bool:
+class Words:
+    """Word forms to look for next to a cue; an entry ending with * stands for any word with that beginning."""
+
+    def __init__(self, items: list[str] | None):
+        forms = [str(item).lower().replace("ё", "е") for item in items or []]
+        self.exact = frozenset(form for form in forms if not form.endswith("*"))
+        self.stems = tuple(form[:-1] for form in forms if form.endswith("*"))
+
+    def __contains__(self, word: str) -> bool:
+        return word in self.exact or bool(self.stems) and word.startswith(self.stems)
+
+
+def negated(text: str, start: int, negations) -> bool:
     """True when one of the two words right before `start` is a negation ("не закрыт", "не был закрыт")."""
     before = text[:start].split()[-2:]
     return any(word in negations for word in before)
+
+
+def followed(text: str, end: int, words, span: int = 4) -> bool:
+    """True when one of the next words of the same part is in `words` ("ограничения на перевале сняли")."""
+    part = text[end:].split("|")[0]
+    return any(word in words for word in part.split()[:span])
+
+
+def said_after(text: str, end: int, phrases: list[str], span: int = 4) -> bool:
+    """True when one of the phrases stands in the next words of the same part ("пострадавших нет")."""
+    after = " " + " ".join(text[end:].split("|")[0].split()[:span]) + " "
+    return any(f" {phrase} " in after for phrase in phrases)
+
+
+def said_before(text: str, start: int, phrases: list[str], span: int = 3) -> bool:
+    """True when one of the phrases stands right before `start` ("на фоне ограничений")."""
+    before = " " + " ".join(text[:start].split("|")[-1].split()[-span:]) + " "
+    return any(f" {phrase} " in before for phrase in phrases)
 
 
 def pending(text: str, start: int, words: frozenset[str]) -> bool:

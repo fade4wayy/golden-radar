@@ -36,7 +36,8 @@ def price_rows(series: list[dict], cfg: dict) -> list[dict]:
     usual = max(pstdev(c for _, _, c in changes), cfg.get("min_deviation", 0.001))
     rows = []
     for day, value, change in changes[-KEEP_DAYS:]:
-        score = max(-5.0, min(5.0, cfg["sign"] * cfg["z_multiplier"] * change / usual))
+        limit = float(cfg.get("max_score", 5.0))
+        score = max(-limit, min(limit, cfg["sign"] * cfg["z_multiplier"] * change / usual))
         rows.append({"day": day.isoformat(), "value": value, "score": round(score, 2),
                      "detail": f"за 7 дней {ru(change * 100, 1, True)}%, обычное отклонение {ru(usual * 100)}%"})
     return rows

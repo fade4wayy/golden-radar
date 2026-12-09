@@ -70,7 +70,7 @@ uv run golden-radar score-file news.csv
 | `golden-radar train` | Обучить собственную модель на разметке агентов |
 | `golden-radar eval-report` | Пересобрать отчёт о качестве (`data/reports/quality.json`) |
 
-Тесты (79, около 2 секунд):
+Тесты (107, около 2 секунд):
 
 ```bash
 uv run pytest

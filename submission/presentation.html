@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Golden Radar. Презентация</title>
+<style>
+  /* Brand tokens copied from the Alliance Altyn design system (colors_and_type.css). */
+  @font-face {
+    font-family: "Onest";
+    src: url("../src/golden_radar/web/assets/Onest.ttf") format("truetype");
+    font-weight: 100 900;
+    font-style: normal;
+  }
+  :root {
+    --yellow: #FCB018;
+    --yellow-soft: #FFECC5;
+    --orange: #FF760D;
+    --black: #000000;
+    --dark: #333333;
+    --gray: #646464;
+    --gray-100: #F4F4F4;
+    --line: #EAEAEA;
+    --norma: #00948D;
+    --avariya: #E22D00;
+    --white: #FFFFFF;
+  }
+  @page { size: 1280px 720px; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: "Onest", sans-serif; font-size: 17px; line-height: 1.4; color: var(--black);
+         -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  p, h1, h2, h3, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+
+  .slide { position: relative; width: 1280px; height: 720px; padding: 44px 56px 40px; display: flex; flex-direction: column;
+           gap: 22px; page-break-after: always; overflow: hidden; background: var(--white); }
+  .slide:last-child { page-break-after: auto; }
+  .head { display: flex; flex-direction: column; gap: 8px; }
+  .cap { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 500; letter-spacing: 0.08em;
+         text-transform: uppercase; color: var(--orange); }
+  .cap::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .cap b { font-weight: 500; color: var(--gray); }
+  h2 { font-size: 36px; font-weight: 400; line-height: 1.1; letter-spacing: -0.01em; }
+  h3 { font-size: 19px; font-weight: 500; line-height: 1.25; }
+  .lead { font-size: 20px; line-height: 1.4; color: var(--dark); }
+  .small { font-size: 14px; line-height: 1.4; color: var(--gray); }
+  .neg { color: var(--avariya); } .pos { color: var(--norma); }
+  .body { flex: 1; min-height: 0; display: grid; gap: 20px; }
+  .c2 { grid-template-columns: 1fr 1fr; } .c3 { grid-template-columns: repeat(3, 1fr); } .c4 { grid-template-columns: repeat(4, 1fr); }
+  .c64 { grid-template-columns: 3fr 2fr; } .c46 { grid-template-columns: 2fr 3fr; }
+  .stack { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+  .box { display: flex; flex-direction: column; gap: 8px; padding: 20px 22px; border-radius: 22px; background: var(--gray-100); }
+  .box.yellow { background: var(--yellow-soft); } .box.black { background: var(--black); color: var(--white); }
+  .box.black .small { color: #BDBDBD; }
+  .num { font-size: 40px; font-weight: 500; line-height: 1; letter-spacing: -0.01em; white-space: nowrap; }
+  ul { padding-left: 20px; display: flex; flex-direction: column; gap: 7px; }
+  li::marker { color: var(--orange); }
+  .formula { padding: 12px 16px; border-radius: 12px; background: var(--white); font-size: 16px; line-height: 1.6; }
+  .shot { border-radius: 18px; border: 1px solid var(--line); overflow: hidden; background: var(--gray-100); min-height: 0; }
+  .shot.contain { background: var(--gray-100); border: 0; }
+  .shot.contain img { object-fit: contain; object-position: top center; }
+  .shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+  table { width: 100%; border-collapse: collapse; font-size: 16px; }
+  th { padding: 0 10px 8px 0; text-align: left; font-size: 12px; font-weight: 500; letter-spacing: 0.07em; text-transform: uppercase; color: var(--gray); }
+  td { padding: 9px 10px 9px 0; border-top: 1px solid var(--line); vertical-align: top; }
+  td.n { font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .foot { position: absolute; right: 56px; bottom: 18px; font-size: 12px; color: var(--gray); letter-spacing: 0.06em; }
+
+  /* pipeline */
+  .flow { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  .step { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 16px 16px 18px; border-radius: 18px; background: var(--gray-100); }
+  .step b { font-size: 12px; font-weight: 500; letter-spacing: 0.08em; color: var(--orange); }
+  .step h3 { font-size: 17px; }
+  .step.on { background: var(--yellow); } .step.on b { color: var(--black); }
+  .step p { font-size: 14px; line-height: 1.35; color: var(--dark); }
+
+  /* weights */
+  .weights { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .weights div { padding: 10px 8px; border-radius: 12px; background: var(--white); text-align: center; font-size: 13px; line-height: 1.25; color: var(--dark); }
+  .weights b { display: block; font-size: 24px; font-weight: 500; color: var(--black); }
+
+  /* title */
+  .title { padding: 0; flex-direction: row; gap: 0; }
+  .title .left { flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 52px 56px; background: var(--yellow); }
+  .title .left img { height: 40px; align-self: flex-start; }
+  .title h1 { font-size: 76px; font-weight: 400; line-height: 1; letter-spacing: -0.02em; }
+  .title .sub { margin-top: 18px; max-width: 560px; font-size: 24px; line-height: 1.3; }
+  .title .meta { font-size: 14px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
+  .title .right { width: 470px; display: flex; flex-direction: column; justify-content: center; gap: 26px; padding: 52px 48px; background: var(--black); color: var(--white); }
+  .title .right .num { font-size: 132px; letter-spacing: -0.03em; }
+  .title .right p { font-size: 17px; line-height: 1.4; color: #D9D9D9; }
+  .pill { align-self: flex-start; padding: 7px 16px; border-radius: 100px; background: var(--yellow); color: var(--black); font-size: 14px; font-weight: 500; }
+
+  /* worked example */
+  .trace { display: grid; grid-template-columns: auto 1fr; gap: 10px 18px; align-items: baseline; }
+  .trace dt { font-size: 12px; font-weight: 500; letter-spacing: 0.07em; text-transform: uppercase; color: var(--gray); }
+  .trace dd { font-size: 17px; }
+  .badge { display: inline-flex; align-items: center; justify-content: center; min-width: 64px; height: 64px; padding: 0 12px; border-radius: 16px;
+           background: var(--avariya); color: var(--white); font-size: 30px; font-weight: 500; }
+  .deps { display: flex; flex-direction: column; gap: 8px; }
+  .deps div { display: grid; grid-template-columns: 34px 1fr; gap: 10px; font-size: 15px; line-height: 1.35; }
+  .deps b { font-weight: 500; }
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<section class="slide title">
+  <div class="left">
+    <img src="../src/golden_radar/web/assets/logo-mono-black.svg" alt="Альянс Алтын">
+    <div>
+      <h1>Golden Radar</h1>
+      <p class="sub">Индекс влияния новостей и внешних показателей на «Альянс Алтын»</p>
+    </div>
+    <p class="meta">Кейс «Дата-аналитика» · <span id="team">Команда bilig · Алиев Алман</span> · 10 декабря 2026</p>
+  </div>
+  <div class="right">
+    <span class="pill">Индекс сегодня</span>
+    <div class="num" id="index-now">−1,2</div>
+    <p>Одно число от −5 до +5: насколько внешняя среда сейчас помогает или мешает компании. Считается кодом команды, без внешних сервисов.</p>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="head">
+    <p class="cap">Что получает руководитель</p>
+    <h2>Картина дня за одну минуту</h2>
+  </div>
+  <div class="body c2">
+    <figure class="shot contain"><img src="img/overview.png" alt="Экран: индекс, динамика и главное за минуту"></figure>
+    <div class="stack">
+      <div class="box yellow"><h3>Одно число и его причина</h3><p>Индекс, статус, изменение за сутки и неделю. Рядом — событие, которое держит индекс, и его доля.</p></div>
+      <div class="box"><h3>Кому смотреть первым</h3><p>Индекс по каждому из 18 подразделений и по 8 звеньям производственной цепочки.</p></div>
+      <div class="box"><h3>Любое событие раскрывается</h3><p>Оценка, тональность, пять категорий, подразделения, объяснение одной фразой и разбор по шагам.</p></div>
+    </div>
+  </div>
+  <span class="foot">02</span>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="head">
+    <p class="cap">Устройство</p>
+    <h2>От новости до индекса: шесть шагов, всё считает свой код</h2>
+  </div>
+  <div class="flow">
+    <div class="step"><b>01</b><h3>Источники</h3><p>6 новостных лент Кыргызстана и 4 показателя: золото, доллар, погода, землетрясения.</p></div>
+    <div class="step"><b>02</b><h3>Сбор</h3><p>Раз в 10 минут. Пересказ одной новости в другом издании склеивается.</p></div>
+    <div class="step on"><b>03</b><h3>Оценка</h3><p>Правила по 26 каналам влияния и своя модель как второе мнение.</p></div>
+    <div class="step"><b>04</b><h3>Ситуации</h3><p>Новости об одном и том же собираются в одну историю.</p></div>
+    <div class="step on"><b>05</b><h3>Индекс</h3><p>Сила события затухает со временем; веса категорий неравные.</p></div>
+    <div class="step"><b>06</b><h3>Экран</h3><p>Картина дня, лента, проверка своей новости, дайджест, CSV.</p></div>
+  </div>
+  <div class="body c4">
+    <div class="box"><div class="num" id="n-speed">3,2 мс</div><p class="small">на одну новость: сотни новостей в день — доли секунды</p></div>
+    <div class="box"><div class="num">0</div><p class="small">внешних сервисов в работе системы: запускается без сети на сохранённых данных</p></div>
+    <div class="box"><div class="num" id="n-news">14,5 тыс.</div><p class="small">новостей в архиве за 60 дней; в индекс проходит около 6 %</p></div>
+    <div class="box"><div class="num" id="n-tests">107</div><p class="small">тестов; 21 пример из условия кейса закреплён тестом</p></div>
+  </div>
+  <span class="foot">03</span>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="head">
+    <p class="cap">Логика оценки</p>
+    <h2>Материал → факт → канал влияния → подразделение</h2>
+  </div>
+  <div class="body c3">
+    <div class="box">
+      <h3>1. Что это за материал</h3>
+      <p>Девять типов: событие, решение, отчёт, прогноз, намерение, заявление, разъяснение, совет, обзор. Намерение весит 0,7 от факта, заявление 0,6, совет и обзор — 0.</p>
+      <p class="small">Из текста статьи берутся срок действия и подтверждение ведомством.</p>
+    </div>
+    <div class="box yellow">
+      <h3>2. Канал влияния и сила</h3>
+      <div class="formula">уровень = база + близость + сила<br>влияние = знак × уровень × масштаб × вес типа</div>
+      <p>Близость: площадка, Таласская область, страна, мир. Сила: слова события и числа. Знак: слова направления, отрицания, снятия, опровержения.</p>
+    </div>
+    <div class="box">
+      <h3>3. До кого дойдёт</h3>
+      <div class="formula">балл подразделения = влияние × доля</div>
+      <p>У каждого канала свои доли и запасы: закрытый на три дня перевал не бьёт по фабрике, пока хватает реагентов на 14 дней.</p>
+      <p class="small">Доли и запасы — допущения по открытым данным, лежат в настройках.</p>
+    </div>
+  </div>
+  <p class="small">Все веса, пороги и словари — в файлах настроек <b>config/*.yaml</b>: аналитик меняет их без программиста.</p>
+  <span class="foot">04</span>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="head">
+    <p class="cap">Пример</p>
+    <h2>Одна новость от заголовка до подразделения</h2>
+  </div>
+  <div class="body c2">
+    <div class="box">
+      <div style="display:flex; gap:18px; align-items:center;"><span class="badge">−3</span><h3 style="font-size:22px;">Перевал Отмок закрыт из-за снегопада</h3></div>
+      <dl class="trace">
+        <dt>Канал</dt><dd>Дороги и перевалы</dd>
+        <dt>Уровень</dt><dd>3 из 5: база 1, близость +1 (дорога к руднику), сила +1 («закрыт»)</dd>
+        <dt>Знак</dt><dd>минус по слову «закрыт»</dd>
+        <dt>Категории</dt><dd>технологическая 3, природная 2</dd>
+        <dt>Срок</dt><dd>затухает вдвое за 2 дня: перевал расчищают быстро</dd>
+      </dl>
+      <div class="formula"><b>Коротко:</b> закрытая дорога задерживает снабжение площадки и смену вахты; сильнее всего затронуто подразделение «Закупки и логистика».</div>
+    </div>
+    <div class="stack">
+      <div class="box yellow">
+        <h3>Что дошло до подразделений</h3>
+        <div class="deps">
+          <div><b class="neg">−3</b><span><b>Закупки и логистика.</b> Грузы с топливом, реагентами и запчастями стоят в пути.</span></div>
+          <div><b class="neg">−3</b><span><b>Вахтовый посёлок.</b> Смена вахты срывается, продукты не завозятся.</span></div>
+          <div><b class="neg">−2</b><span><b>Охрана труда.</b> Мороз, ветер и лавины повышают риск травм.</span></div>
+          <div><b class="neg">−2</b><span><b>Рудник.</b> Если закрытие дольше запаса топлива, карьер сокращает работу техники.</span></div>
+        </div>
+      </div>
+      <div class="box"><h3>Те же слова — другой ответ</h3>
+        <p>«Ограничения на перевале сняли» → <b class="pos">+2</b>: возврат к норме, вдвое слабее.<br>«Слухи о закрытии перевала опровергли» → <b>0</b>.<br>«Перевал закроют на плановый ремонт» → слабее: событие ожидаемое.</p></div>
+    </div>
+  </div>
+  <span class="foot">05</span>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="head">
+    <p class="cap">Своё ядро</p>
+    <h2>Что делает свой код, а что — ИИ</h2>
+  </div>
+  <div class="body c3">
+    <div class="box yellow">
+      <h3>Правила — основа</h3>
+      <p>26 каналов влияния, словари и пороги. Каждая оценка объясняется: какой канал, какие слова, какой уровень.</p>
+      <p class="small">Правила решают, касается ли новость компании, в какую сторону и как сильно.</p>
+    </div>
+    <div class="box">
+      <h3>Своя модель — второе мнение</h3>
+      <p>TF-IDF и логистическая регрессия, обучена на 3 637 размеченных новостях. Работает локально.</p>
+      <p class="small">Когда правила молчат, а модель уверена, новость проходит с оценкой не сильнее ±1 и пометкой «по модели». Сильную оценку модель поставить не может.</p>
+    </div>
+    <div class="box black">
+      <h3>ИИ — только вне продукта</h3>
+      <p>Агенты размечали выборку, писали слепые проверочные наборы и проводили независимый аудит.</p>
+      <p class="small">В работающей системе запросов к внешним моделям нет: её можно поставить на сервер компании без доступа в интернет.</p>
+    </div>
+  </div>
+  <span class="foot">06</span>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="head">
+    <p class="cap">Индекс</p>
+    <h2>Индекс живёт во времени: новое двигает, старое затухает</h2>
+  </div>
+  <div class="body c2">
+    <div class="stack">
+      <div class="box yellow">
+        <div class="formula">значение = влияние × 2<sup>−возраст / срок фактора</sup><br>вес = |значение|³ × вес категории × доверие<br>индекс = Σ(вес × значение) / (15 + Σ вес)</div>
+        <ul>
+          <li><b>Куб в весе:</b> одно тяжёлое событие заметно, поток мелких новостей индекс не уводит.</li>
+          <li><b>Якорь 15:</b> одна новость на −2 статус не меняет, на −3 даёт «требует внимания».</li>
+          <li><b>Свой срок у фактора:</b> перевал — 2 дня, закон о недрах — 45.</li>
+          <li><b>Доверие:</b> ведомство или два издания — полный вес, одно издание без подтверждения — половина.</li>
+        </ul>
+      </div>
+      <p class="small" id="index-points">Опорные точки в тестах: тихий день 0,0; свежее политическое событие −5 даёт −4,3; через 14 дней −3,1; через 45 дней −1,1. Индекс — взвешенное среднее: рядом показаны сумма минусов и сумма плюсов.</p>
+    </div>
+    <div class="stack">
+      <div class="box">
+        <h3>Веса категорий — по истории самой компании</h3>
+        <div class="weights">
+          <div><b>25</b>полити­ческая</div><div><b>23</b>эконо­мическая</div><div><b>22</b>соци­альная</div><div><b>17</b>техно­логическая</div><div><b>13</b>природ­ная</div>
+        </div>
+        <p class="small">Лицензию на Джеруй уже отзывали у прежнего инвестора (2010). Цена золота каждый день определяет выручку. В октябре 2020 конфликт с жителями остановил площадку. Технические и природные сбои часты, но устраняются за дни.</p>
+      </div>
+      <div class="box">
+        <h3>Внешние показатели</h3>
+        <p>Цена золота, доллар к сому, погода на руднике и перевалах, землетрясения. Изменение за неделю сравнивается с обычным отклонением за год. Балл рынка не больше ±3: недельное колебание цены не равно остановке рудника.</p>
+      </div>
+    </div>
+  </div>
+  <span class="foot">07</span>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="head">
+    <p class="cap">Экран</p>
+    <h2>Лента по силе влияния, серьёзное выделено, событие раскрывается</h2>
+  </div>
+  <div class="body c2">
+    <figure class="shot"><img src="img/feed.png" alt="Лента событий"></figure>
+    <figure class="shot"><img src="img/event.png" alt="Карточка события"></figure>
+  </div>
+  <p class="small">События от ±3 выделены как серьёзные, от ±4 — как критические. Одна ситуация — одна строка. Проверка своей новости показывает оценку и то, как изменится индекс; список новостей или файл оценивается целиком и выгружается в CSV.</p>
+  <span class="foot">08</span>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="head">
+    <p class="cap">Проверка</p>
+    <h2>Как проверяли, что оценки правильные</h2>
+  </div>
+  <div class="body c64">
+    <table id="quality">
+      <tr><th>Набор</th><th>Кто составил</th><th>Результат</th></tr>
+      <tr><td><b>Эталон</b>, 200 новостей из архива</td><td>два агента вслепую, каппа 0,89</td><td class="n">отбор 84 %, сильные 93 %, влияние ±1 — 86 %</td></tr>
+      <tr><td><b>Три набора ловушек</b>, 190 заголовков</td><td>агенты, не видевшие правил</td><td class="n">вслепую 68–77 %, после правок 96 %</td></tr>
+      <tr><td><b>Набор «жюри»</b>, 64 новости с текстом</td><td>агент в роли жюри</td><td class="n">вслепую 44 из 64, после правок 50</td></tr>
+      <tr><td><b>Набор со статьями</b>, 120 материалов</td><td>два агента, полный текст</td><td class="n">балл подразделения ±1 — 81 %</td></tr>
+      <tr><td><b>Независимый аудит</b></td><td>отдельная сессия, 70 своих новостей</td><td class="n" id="q-audit">вслепую 51 из 70, после правок 63</td></tr>
+      <tr><td><b>21 пример из условия кейса</b></td><td>организаторы</td><td class="n">21 из 21, закреплено тестом</td></tr>
+    </table>
+    <div class="stack">
+      <div class="box yellow"><h3>Правило слепых цифр</h3><p>Первый прогон каждого набора записан и не переписывается. Новая проверка — новый набор от нового агента.</p></div>
+      <div class="box"><h3>Правила не подгоняются под эталон</h3><p>Настройка — только по обучающей разметке и наборам ловушек. Правка всегда общая: механизм или слово, а не одна новость.</p></div>
+    </div>
+  </div>
+  <span class="foot">09</span>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="head">
+    <p class="cap">Честно</p>
+    <h2>Где система ошибается</h2>
+  </div>
+  <div class="body c3" id="errors">
+    <div class="box"><h3>Суть только в тексте</h3><p>Тему система берёт из заголовка, а из текста — только из предложений, где названа компания. «Кабмин принял постановление» о ставке для всей отрасли она оценит слабо. На таких новостях верна половина оценок.</p></div>
+    <div class="box"><h3>Мировые новости и кыргызский язык</h3><p>Все шесть лент — издания Кыргызстана. Решение ФРС или санкции против поставщиков техники система часто пропускает. На кыргызском узнаёт около тридцати частых слов.</p></div>
+    <div class="box"><h3>Смешанные новости</h3><p>«Суд снизил штраф, но обязал расширить мониторинг»: части разбираются отдельно, итог грубый.</p></div>
+    <div class="box"><h3>Слабые новости ±1</h3><p>Около половины слабых оценок «по модели» — посторонние. В индекс они почти не входят, на экране свёрнуты в «Фон».</p></div>
+    <div class="box"><h3>Индекс — среднее, а не сумма</h3><p>Слабая плохая новость рядом с сильной может сдвинуть индекс к нулю, а одно событие — дать почти половину индекса. Аудит это показал; на экране видны суммы минусов и плюсов и доля главной причины.</p></div>
+    <div class="box"><h3>Допущения вместо данных компании</h3><p>Доли подразделений и запасы взяты из открытых источников. Эталон размечен агентами, а не специалистами компании.</p></div>
+  </div>
+  <span class="foot">10</span>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="head">
+    <p class="cap">Дальше</p>
+    <h2>Что сделаем за следующую неделю</h2>
+  </div>
+  <div class="body c2">
+    <div class="stack">
+      <div class="box yellow"><h3>1. Разметка специалистами компании</h3><p>200 новостей оценивают аналитики «Альянс Алтын»; сверяем с эталоном агентов и поправляем веса.</p></div>
+      <div class="box"><h3>2. Данные компании вместо допущений</h3><p>Запасы, маршруты, доли подразделений; что компания вывозит и у кого закупает.</p></div>
+      <div class="box"><h3>3. Мировые ленты и ленты ведомств</h3><p>Reuters и Kitco по золоту, сайты Кабмина и Минприроды: подтверждение из первых рук.</p></div>
+    </div>
+    <div class="stack">
+      <div class="box"><h3>4. Монотонный индекс и чтение текста</h3><p>Свёртка, где плохая новость не может улучшить индекс; тема из первых абзацев там, где заголовок её не называет.</p></div>
+      <div class="box"><h3>5. Обратная связь с экрана</h3><p>Руководитель правит оценку — правка попадает в обучение модели и в разбор правил.</p></div>
+      <div class="box"><h3>6. В корпоративный дайджест</h3><p>Текст «картина дня» уже отдаётся одной командой; остаются рассылка и вход по корпоративной учётной записи.</p></div>
+    </div>
+  </div>
+  <span class="foot">11</span>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="head">
+    <p class="cap">Запуск</p>
+    <h2>Запускается одной командой, проверяется на своих новостях</h2>
+  </div>
+  <div class="body c2">
+    <div class="stack">
+      <div class="box black">
+        <h3>Три строки</h3>
+        <div class="formula" style="background:#1c1c1c; color:#fff; font-family: ui-monospace, Menlo, monospace; font-size:15px;">git clone https://github.com/fade4wayy/golden-radar.git<br>cd golden-radar<br>docker compose up --build</div>
+        <p class="small">Экран откроется на http://localhost:8000. Интернет не нужен: в репозитории лежат сохранённые новости и показатели.</p>
+      </div>
+      <div class="box"><h3>Проверка на новых данных</h3><p>Вкладка «Проверить новость»: одна новость с текстом или список. Команда <b>golden-radar score-file</b> оценивает файл и пишет таблицу CSV.</p></div>
+    </div>
+    <div class="stack">
+      <div class="box yellow"><h3>Что в папке</h3>
+        <ul><li>Презентация и концепция (PDF)</li><li>Ссылка на код: github.com/fade4wayy/golden-radar</li><li>Инструкция по запуску (README)</li><li>Методика: веса, пороги, ограничения</li></ul></div>
+      <div class="box"><h3>Где смотреть методику</h3><p><b>docs/methodology.md</b> — формулы и обоснование весов. <b>config/</b> — все настройки. Вкладка «Качество» — цифры проверки на экране.</p></div>
+    </div>
+  </div>
+  <span class="foot">12</span>
+</section>
+
+</body>
+</html>

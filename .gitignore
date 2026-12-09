@@ -14,3 +14,6 @@ data/radar.sqlite
 data/labels/in/
 # the team's working brief: local notes, not part of the product
 CASE_BRIEF.md
+
+# a data bundle for teammates, built from data/
+golden_radar_dataset.zip

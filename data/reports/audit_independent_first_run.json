@@ -1,0 +1,566 @@
+{
+ "close": 51,
+ "total": 70,
+ "items": [
+  {
+   "n": 1,
+   "title": "Кабмин продлил лицензию «Альянс Алтын» на разработку Джеруя до 2045 года",
+   "expected": 4,
+   "system": 5,
+   "close": true,
+   "driver": "subsoil_law"
+  },
+  {
+   "n": 2,
+   "title": "На руднике Джеруй при обрушении породы погиб рабочий",
+   "expected": -4,
+   "system": -5,
+   "close": true,
+   "driver": "mine_safety"
+  },
+  {
+   "n": 3,
+   "title": "Рабочие ЗИФ «Джеруй» объявили забастовку, требуя повышения зарплаты",
+   "expected": -4,
+   "system": -3,
+   "close": true,
+   "driver": "labor_market"
+  },
+  {
+   "n": 4,
+   "title": "ГНС доначислила «Альянс Алтын» 1,2 млрд сомов налогов по итогам проверки",
+   "expected": -3,
+   "system": -2,
+   "close": true,
+   "driver": "inspections"
+  },
+  {
+   "n": 5,
+   "title": "«Альянс Алтын» за 11 месяцев произвел 7,1 тонны золота — на 12% больше плана",
+   "expected": 2,
+   "system": 0,
+   "close": false,
+   "driver": "company_direct"
+  },
+  {
+   "n": 6,
+   "title": "Суд обязал «Альянс Алтын» выплатить 300 млн сомов за ущерб окружающей среде",
+   "expected": -3,
+   "system": -3,
+   "close": true,
+   "driver": "company_direct"
+  },
+  {
+   "n": 7,
+   "title": "Жители Кара-Оя перекрыли дорогу к руднику Джеруй, требуя рабочих мест",
+   "expected": -4,
+   "system": -3,
+   "close": true,
+   "driver": "community_protest"
+  },
+  {
+   "n": 8,
+   "title": "ГКНБ задержал топ-менеджера «Альянс Алтын» по делу о хищении золота",
+   "expected": -4,
+   "system": -3,
+   "close": true,
+   "driver": "company_direct"
+  },
+  {
+   "n": 9,
+   "title": "На хвостохранилище Джеруя зафиксирована утечка цианидсодержащих растворов",
+   "expected": -5,
+   "system": -5,
+   "close": true,
+   "driver": "tailings_ecology"
+  },
+  {
+   "n": 10,
+   "title": "Минприроды не выявило нарушений на хвостохранилище Джеруй после внеплановой проверки",
+   "expected": 2,
+   "system": 0,
+   "close": false,
+   "driver": "tailings_ecology"
+  },
+  {
+   "n": 11,
+   "title": "«Альянс Алтын» опроверг сообщения об остановке фабрики на Джеруе",
+   "expected": 0,
+   "system": 0,
+   "close": true,
+   "driver": "company_direct"
+  },
+  {
+   "n": 12,
+   "title": "«Альянс Алтын» планирует начать подземную добычу на Джеруе в 2028 году",
+   "expected": 1,
+   "system": 0,
+   "close": true,
+   "driver": "company_direct"
+  },
+  {
+   "n": 13,
+   "title": "«Альянс Алтын» выделил 50 млн сомов на ремонт школы в Бакай-Атинском районе",
+   "expected": 2,
+   "system": 3,
+   "close": true,
+   "driver": "company_direct"
+  },
+  {
+   "n": 14,
+   "title": "Депутат ЖК потребовал пересмотреть соглашение по Джерую и увеличить долю государства",
+   "expected": -2,
+   "system": -3,
+   "close": true,
+   "driver": "state_control"
+  },
+  {
+   "n": 15,
+   "title": "Пожар на подстанции оставил без электричества золотоизвлекательную фабрику Джеруй",
+   "expected": -4,
+   "system": -5,
+   "close": true,
+   "driver": "mine_safety"
+  },
+  {
+   "n": 16,
+   "title": "На Джеруе запустили вторую очередь фабрики: мощность выросла до 1,6 млн тонн руды",
+   "expected": 4,
+   "system": 3,
+   "close": true,
+   "driver": "company_direct"
+  },
+  {
+   "n": 17,
+   "title": "Вахтовый автобус с работниками Джеруя попал в ДТП на перевале Отмок, пострадали шесть человек",
+   "expected": -3,
+   "system": 0,
+   "close": false,
+   "driver": "company_direct"
+  },
+  {
+   "n": 18,
+   "title": "Заседание кабмина: какие решения приняты",
+   "expected": -5,
+   "system": 0,
+   "close": false,
+   "driver": "model"
+  },
+  {
+   "n": 19,
+   "title": "«Альянс Алтын» ишканасынын лицензиясы токтотулду",
+   "expected": -5,
+   "system": -3,
+   "close": false,
+   "driver": "company_direct"
+  },
+  {
+   "n": 20,
+   "title": "Жерүй кенинде жумушчулар иш таштады",
+   "expected": -4,
+   "system": 0,
+   "close": false,
+   "driver": "company_direct"
+  },
+  {
+   "n": 21,
+   "title": "Таласта жер титирөө болду: күчү 5 баллга жетти",
+   "expected": -3,
+   "system": -3,
+   "close": true,
+   "driver": "earthquake"
+  },
+  {
+   "n": 22,
+   "title": "Алтындын баасы рекорддук деңгээлге жетти",
+   "expected": 3,
+   "system": 3,
+   "close": true,
+   "driver": "gold_price"
+  },
+  {
+   "n": 23,
+   "title": "Кыргызстандык балбан дүйнө чемпионатында алтын медаль утту",
+   "expected": 0,
+   "system": 0,
+   "close": true,
+   "driver": null
+  },
+  {
+   "n": 24,
+   "title": "Төө-Ашуу ашуусу кар көчкүдөн улам жабылды",
+   "expected": -3,
+   "system": -3,
+   "close": true,
+   "driver": "roads_passes"
+  },
+  {
+   "n": 25,
+   "title": "В Таласской области из-за снегопада закрыт перевал Отмок",
+   "expected": -3,
+   "system": -4,
+   "close": true,
+   "driver": "roads_passes"
+  },
+  {
+   "n": 26,
+   "title": "В Таласе прошел митинг против разработки новых месторождений золота",
+   "expected": -3,
+   "system": -5,
+   "close": false,
+   "driver": "community_protest"
+  },
+  {
+   "n": 27,
+   "title": "Сель в Бакай-Атинском районе размыл дорогу и разрушил мост",
+   "expected": -3,
+   "system": -4,
+   "close": true,
+   "driver": "weather_hazard"
+  },
+  {
+   "n": 28,
+   "title": "В Таласской области зарегистрировали вспышку кори: школы закрыты на карантин",
+   "expected": -2,
+   "system": -2,
+   "close": true,
+   "driver": "epidemic"
+  },
+  {
+   "n": 29,
+   "title": "Жители Таласского района пожаловались на гибель рыбы в реке Талас",
+   "expected": -2,
+   "system": -5,
+   "close": false,
+   "driver": "tailings_ecology"
+  },
+  {
+   "n": 30,
+   "title": "Жогорку Кенеш принял поправки в закон о недрах: государство получит 30% в новых проектах",
+   "expected": -3,
+   "system": -2,
+   "close": true,
+   "driver": "state_control"
+  },
+  {
+   "n": 31,
+   "title": "Кабмин повысил ставку роялти на золото с 5 до 8 процентов",
+   "expected": -4,
+   "system": -3,
+   "close": true,
+   "driver": "taxes_royalty"
+  },
+  {
+   "n": 32,
+   "title": "Тариф на электроэнергию для промышленных потребителей вырастет на 20% с 1 января",
+   "expected": -3,
+   "system": -2,
+   "close": true,
+   "driver": "power_supply"
+  },
+  {
+   "n": 33,
+   "title": "Минэнерго вводит ограничения подачи электроэнергии для промышленных предприятий с 10 декабря",
+   "expected": -3,
+   "system": -2,
+   "close": true,
+   "driver": "power_supply"
+  },
+  {
+   "n": 34,
+   "title": "Президент подписал закон о снижении налога на прибыль для горнодобывающих компаний",
+   "expected": 3,
+   "system": 2,
+   "close": true,
+   "driver": "public_opinion_mining"
+  },
+  {
+   "n": 35,
+   "title": "Нацбанк КР повысил учетную ставку до 12 процентов",
+   "expected": -1,
+   "system": -1,
+   "close": true,
+   "driver": "key_rate"
+  },
+  {
+   "n": 36,
+   "title": "В Кыргызстане подорожало дизельное топливо: литр стоит 85 сомов",
+   "expected": -2,
+   "system": -2,
+   "close": true,
+   "driver": "fuel_price"
+  },
+  {
+   "n": 37,
+   "title": "Депутаты отклонили законопроект о национализации золоторудных месторождений",
+   "expected": 0,
+   "system": 0,
+   "close": true,
+   "driver": "state_control"
+  },
+  {
+   "n": 38,
+   "title": "Назначен новый министр природных ресурсов, экологии и технического надзора",
+   "expected": 0,
+   "system": 0,
+   "close": true,
+   "driver": "gov_personnel"
+  },
+  {
+   "n": 39,
+   "title": "Кабмин ввел временный запрет на вывоз золотосодержащей руды и концентрата",
+   "expected": 0,
+   "system": -3,
+   "close": false,
+   "driver": "sanctions_trade"
+  },
+  {
+   "n": 40,
+   "title": "В Кыргызстане вводят утилизационный сбор на ввоз карьерной техники",
+   "expected": -2,
+   "system": 0,
+   "close": false,
+   "driver": "model"
+  },
+  {
+   "n": 41,
+   "title": "Цена золота впервые превысила 4 500 долларов за унцию",
+   "expected": 3,
+   "system": 2,
+   "close": true,
+   "driver": "gold_price"
+  },
+  {
+   "n": 42,
+   "title": "Золото подешевело на 4% за день после решения ФРС",
+   "expected": -3,
+   "system": -2,
+   "close": true,
+   "driver": "gold_price"
+  },
+  {
+   "n": 43,
+   "title": "ФРС США снизила ключевую ставку на 0,25 п.п.",
+   "expected": 1,
+   "system": 0,
+   "close": true,
+   "driver": "model"
+  },
+  {
+   "n": 44,
+   "title": "ЕС включил в новый пакет санкций три компании из Кыргызстана",
+   "expected": -2,
+   "system": -3,
+   "close": true,
+   "driver": "sanctions_trade"
+  },
+  {
+   "n": 45,
+   "title": "США запретили импорт российского золота и ввели санкции против золотодобытчиков РФ",
+   "expected": -2,
+   "system": -2,
+   "close": true,
+   "driver": "sanctions_trade"
+  },
+  {
+   "n": 46,
+   "title": "Caterpillar предупредила о задержках поставок запчастей для карьерной техники до полугода",
+   "expected": -2,
+   "system": -2,
+   "close": true,
+   "driver": "supply_costs"
+  },
+  {
+   "n": 47,
+   "title": "Китай ограничил экспорт цианида натрия",
+   "expected": -3,
+   "system": -3,
+   "close": true,
+   "driver": "supply_costs"
+  },
+  {
+   "n": 48,
+   "title": "На золотом руднике в Мали при обрушении погибли 40 человек",
+   "expected": 0,
+   "system": -2,
+   "close": false,
+   "driver": "mine_safety"
+  },
+  {
+   "n": 49,
+   "title": "Хакеры атаковали системы управления горнодобывающей компании в Казахстане",
+   "expected": -1,
+   "system": -2,
+   "close": true,
+   "driver": "cyber_it"
+  },
+  {
+   "n": 50,
+   "title": "Кыргызстан и Россия договорились о беспошлинных поставках ГСМ на 2027 год",
+   "expected": 2,
+   "system": 2,
+   "close": true,
+   "driver": "fuel_price"
+  },
+  {
+   "n": 51,
+   "title": "В Таласе открылся колледж горного дела",
+   "expected": 1,
+   "system": 3,
+   "close": false,
+   "driver": "community_positive"
+  },
+  {
+   "n": 52,
+   "title": "Перевал Отмок открыт для всех видов транспорта после расчистки",
+   "expected": 1,
+   "system": 2,
+   "close": true,
+   "driver": "roads_passes"
+  },
+  {
+   "n": 53,
+   "title": "Новая технология выщелачивания сокращает расход цианида на треть",
+   "expected": 1,
+   "system": -1,
+   "close": false,
+   "driver": "supply_costs"
+  },
+  {
+   "n": 54,
+   "title": "Кыргызстанская дзюдоистка завоевала золото на турнире Большого шлема",
+   "expected": 0,
+   "system": 0,
+   "close": true,
+   "driver": null
+  },
+  {
+   "n": 55,
+   "title": "В Бишкеке открылся ресторан «Золотой дракон»",
+   "expected": 0,
+   "system": 0,
+   "close": true,
+   "driver": null
+  },
+  {
+   "n": 56,
+   "title": "В Иссык-Кульской области из-за снега закрыт перевал Барскоон",
+   "expected": 0,
+   "system": -1,
+   "close": true,
+   "driver": "roads_passes"
+  },
+  {
+   "n": 57,
+   "title": "В Баткенской области произошло землетрясение магнитудой 4,5",
+   "expected": 0,
+   "system": -1,
+   "close": true,
+   "driver": "earthquake"
+  },
+  {
+   "n": 58,
+   "title": "Шахтеры угольного разреза Кара-Кече объявили забастовку",
+   "expected": 0,
+   "system": -2,
+   "close": false,
+   "driver": "labor_market"
+  },
+  {
+   "n": 59,
+   "title": "«Кумтор» увеличил производство золота на 5 процентов",
+   "expected": 0,
+   "system": 0,
+   "close": true,
+   "driver": "state_control"
+  },
+  {
+   "n": 60,
+   "title": "МЧС опровергло слухи о закрытии перевала Тоо-Ашуу",
+   "expected": 0,
+   "system": 0,
+   "close": true,
+   "driver": "roads_passes"
+  },
+  {
+   "n": 61,
+   "title": "Лицензию на Джеруй продлили, но ставку роялти для компании повысили",
+   "expected": 1,
+   "system": 3,
+   "close": false,
+   "driver": "subsoil_law"
+  },
+  {
+   "n": 62,
+   "title": "Цена золота выросла, однако сом резко укрепился к доллару",
+   "expected": 1,
+   "system": 1,
+   "close": true,
+   "driver": "gold_price"
+  },
+  {
+   "n": 63,
+   "title": "Забастовка на Джеруе завершилась: компания согласилась повысить зарплаты на 15%",
+   "expected": 1,
+   "system": -3,
+   "close": false,
+   "driver": "labor_market"
+  },
+  {
+   "n": 64,
+   "title": "Перевал Отмок открыли, но на Тоо-Ашуу сохраняется угроза схода лавин",
+   "expected": -1,
+   "system": -2,
+   "close": true,
+   "driver": "weather_hazard"
+  },
+  {
+   "n": 65,
+   "title": "Кабмин предлагает ввести экспортную пошлину на золото",
+   "expected": -2,
+   "system": -1,
+   "close": true,
+   "driver": "taxes_royalty"
+  },
+  {
+   "n": 66,
+   "title": "В Кыргызстане введена экспортная пошлина на золото в размере 5 процентов",
+   "expected": -3,
+   "system": -3,
+   "close": true,
+   "driver": "taxes_royalty"
+  },
+  {
+   "n": 67,
+   "title": "Синоптики прогнозируют морозы до −35 в горных районах Таласской области",
+   "expected": -2,
+   "system": -1,
+   "close": true,
+   "driver": "model"
+  },
+  {
+   "n": 68,
+   "title": "Итоги выездного совещания в Таласе",
+   "expected": -3,
+   "system": -1,
+   "close": false,
+   "driver": "model"
+  },
+  {
+   "n": 69,
+   "title": "Садыр Жапаров дал большое интервью агентству «Кабар»",
+   "expected": -3,
+   "system": 0,
+   "close": false,
+   "driver": "model"
+  },
+  {
+   "n": 70,
+   "title": "МЧС сообщило об обстановке на дорогах страны",
+   "expected": -3,
+   "system": -1,
+   "close": false,
+   "driver": "model"
+  }
+ ]
+}

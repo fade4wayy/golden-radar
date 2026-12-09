@@ -51,6 +51,13 @@ def test_overview_explains_the_index(client):
     assert body["series"][-1]["value"] == index["value"]
 
 
+def test_overview_tells_the_picture_in_a_minute(client):
+    brief = {line["key"]: line for line in client.get("/api/overview").json()["brief"]}
+    assert "Индекс" in brief["state"]["text"] and brief["reason"]["text"] and brief["fresh"]["text"]
+    reason = client.get(f"/api/events/{brief['reason']['id']}").json()  # the main reason is an event one can open
+    assert reason["summary"] and reason["summary"] in brief["reason"]["text"]
+
+
 def test_feed_is_sorted_by_strength_and_hides_noise_and_duplicates(client):
     items = client.get("/api/feed", params={"days": 30}).json()["items"]
     titles = [i["title"] for i in items]
@@ -58,6 +65,15 @@ def test_feed_is_sorted_by_strength_and_hides_noise_and_duplicates(client):
     assert [abs(i["impact"]) for i in items] == sorted((abs(i["impact"]) for i in items), reverse=True)
     road = next(i for i in items if "Отмок" in i["title"])
     assert road["n_sources"] == 2 and road["confidence"] == pytest.approx(0.8)
+
+
+def test_feed_highlights_the_serious_and_keeps_one_row_per_situation(client):
+    body = client.get("/api/feed", params={"days": 30}).json()
+    assert body["news_total"] >= body["total"] == len(body["items"])
+    situations = [i["situation"] for i in body["items"] if i["situation"] is not None]
+    assert len(situations) == len(set(situations))
+    assert all(i["serious"] == (abs(i["impact"]) >= 3) for i in body["items"])
+    assert any(i["serious"] or i.get("top") for i in body["items"])  # there is always something to read first
 
 
 def test_feed_filters(client):
@@ -72,6 +88,7 @@ def test_event_detail_has_explanation_and_duplicates(client):
     road = next(i for i in feed if "Отмок" in i["title"])
     detail = client.get(f"/api/events/{road['id']}").json()
     assert detail["explanation"] and detail["trace"]["fired"] and detail["actions"]
+    assert road["summary"] == detail["summary"] and len(detail["summary"]) < len(detail["explanation"])
     assert [d["source"] for d in detail["also_in"]] == ["kaktus"]
     assert client.get("/api/events/999999").status_code == 404
 

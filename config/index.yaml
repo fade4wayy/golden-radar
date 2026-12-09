@@ -4,11 +4,12 @@
 #   weight = |value|^3 x category weight x confidence             (an indicator: |score|^3 x its weight)
 #   index  = sum(weight x value) / (anchor + sum(weight))
 #
+# anchor 15: one event of -2 leaves the status neutral (-0.6), -3 gives "attention" (-1.8), -4 and -5 "critical".
 # The index is a weighted mean of everything that is still in force. `anchor` pulls it to zero when
 # little is happening; the cubic weight lets one critical event stand out and keeps a stream of
 # minor ones from pushing the index further than their own level.
 
-anchor: 5.0
+anchor: 15.0
 cutoff: 0.25               # an event leaves the index when its value falls below this
 within_driver_decay: 0.6   # 2nd strongest situation of the same driver weighs 0.6, 3rd 0.36, ...
                            # inside one situation only the strongest event of each direction counts
@@ -36,8 +37,19 @@ confidence:
   official: 0.9             # an official body is quoted in the headline or the lead
   unconfirmed_scale: 0.5    # the article was read: one outlet, nobody official quoted
 
-# Events with |impact| at or above this are highlighted as the first to look at.
+# Events with |impact| at or above `serious` are highlighted in the feed as the first to look at; from `critical`
+# they are named critical and marked on the chart. When a period has no such events, its strongest ones are
+# highlighted instead: `feed_top` of them, not weaker than `feed_top_min`.
+serious: 3
 critical: 4
+feed_top: 3
+feed_top_min: 2
+
+# «Главное за минуту» warns when one event gives more than this share of all contributions to the index.
+one_event_share: 0.5
+
+# «Главное за минуту» and the digest name the departments whose own index is at or below minus this value.
+brief_department: 1
 
 # Contributions of drivers with a half-life up to this many days are "operational", the rest "strategic".
 horizon_days: 7
@@ -60,6 +72,7 @@ indicators:
     weight: 1.0
     # score = 2 x (7-day change / usual 7-day deviation over a year): two usual deviations give +-4
     z_multiplier: 2.0
+    max_score: 3         # a weekly move of the market is never scored like a stoppage of the site
     sign: 1
     stale_days: 4
   fx:
@@ -68,6 +81,7 @@ indicators:
     driver: fx_usd
     weight: 0.4          # a weak plus: revenue in dollars grows in soms, imports get dearer
     z_multiplier: 2.0
+    max_score: 3
     min_deviation: 0.005 # the official rate is almost flat: moves under 0.5% a week are not a signal
     sign: 1
     stale_days: 4
@@ -118,6 +132,7 @@ situations:
   fresh_days: 2    # the strongest event is this recent: the situation is new or growing
   quiet_days: 3    # no scored news for this long: the situation is easing
   face_share: 0.8  # the headline shown for a situation is chosen among events at least this strong relative to its strongest
+  min_share: 0.02  # a situation is listed in «what the index is made of» from this share of all contributions
 
 # Effect on departments: impact x the department's share (config/effects.yaml).
 effects:
@@ -139,3 +154,10 @@ model_departments:   # departments of a "by model" score, by its strongest categ
   tech: [3, 17]
   nat: [10, 17]
 lifted_scale: 0.5    # a lifted restriction is a return to normal: half of what the restriction cost
+# The headline names no topic («Заседание кабмина: какие решения приняты»), the lead names the company:
+# each sentence of the lead with the company or the deposit in it is scored as a headline, never above `cap`.
+from_text:
+  chars: 1200        # how much of the lead is read
+  min_words: 4
+  max_words: 40
+  cap: 3

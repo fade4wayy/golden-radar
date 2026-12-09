@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS news (
     departments   TEXT,                       -- JSON list of department ids
     chain         TEXT,                       -- JSON list of value-chain nodes
     explanation   TEXT,
+    summary       TEXT,                       -- one sentence: what the event changes and for whom
     trace         TEXT,                       -- JSON: fired rules, second opinion
     kb_version    TEXT,
     scored_at     TEXT,
@@ -74,7 +75,7 @@ CREATE TABLE IF NOT EXISTS audits (
 
 
 NEW_COLUMNS = {"body": "TEXT NOT NULL DEFAULT ''", "kind": "TEXT", "confirmed": "INTEGER NOT NULL DEFAULT 0",
-               "effects": "TEXT", "situation": "INTEGER"}
+               "effects": "TEXT", "situation": "INTEGER", "summary": "TEXT"}
 
 
 def connect(path: str | Path | None = None) -> sqlite3.Connection:

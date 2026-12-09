@@ -1,11 +1,12 @@
 """The index formula against the anchors promised in the methodology."""
 
+from datetime import datetime
 from itertools import count
 
 import pytest
 
 from golden_radar import kb
-from golden_radar.index import Item, category_multiplier, compute, status_of
+from golden_radar.index import Item, category_multiplier, compute, indicator_item, status_of
 
 BASE = kb.load()
 W = {c: share * 5 for c, share in BASE.index["category_shares"].items()}
@@ -35,23 +36,23 @@ def test_quiet_day_is_zero():
     assert index(quiet_day()) == pytest.approx(0.0, abs=0.01)
 
 
-@pytest.mark.parametrize("days, expected", [(0, -4.56), (14, -3.41), (45, -1.41), (90, -0.17)])
+@pytest.mark.parametrize("days, expected", [(0, -4.31), (14, -3.09), (45, -1.10), (90, -0.11)])
 def test_political_crisis_fades_over_months(days, expected):
     assert index(quiet_day() + [item(decayed(-5, days, 45), W["pol"])]) == pytest.approx(expected, abs=0.02)
 
 
 def test_one_technical_failure_does_not_look_like_a_crisis():
-    assert index(quiet_day() + [item(-3, W["tech"])]) == pytest.approx(-1.81, abs=0.02)
+    assert index(quiet_day() + [item(-3, W["tech"])]) == pytest.approx(-1.44, abs=0.02)
 
 
 def test_a_stream_of_minor_news_never_adds_up_to_a_crisis():
     stream = [item(decayed(-1, k, 14)) for k in range(400) if abs(decayed(-1, k, 14)) >= BASE.index["cutoff"]]
     assert -1.0 < index(stream) < 0
-    assert index(stream) == pytest.approx(-0.46, abs=0.03)
+    assert index(stream) == pytest.approx(-0.25, abs=0.03)
 
 
 def test_gold_indicator_moves_the_index():
-    assert index(quiet_day() + [item(4, 1.0, driver="gold_price", kind="indicator")]) == pytest.approx(3.24, abs=0.02)
+    assert index(quiet_day() + [item(4, 1.0, driver="gold_price", kind="indicator")]) == pytest.approx(2.88, abs=0.02)
 
 
 def test_contributions_add_up_to_the_index():
@@ -82,6 +83,23 @@ def test_category_weights_are_not_equal_and_sum_to_one():
 def test_status_bands():
     assert status_of(-4.0, BASE)["key"] == "critical" and status_of(0.2, BASE)["key"] == "neutral"
     assert status_of(5.0, BASE)["key"] == "very_good"
+
+
+def test_one_minor_event_does_not_change_the_status():
+    assert status_of(index([item(-2, W["pol"] * 0.7)]), BASE)["key"] == "neutral"
+    assert status_of(index([item(-3, W["pol"] * 0.7)]), BASE)["key"] == "attention"
+
+
+def test_a_critical_event_in_force_is_never_a_neutral_day():
+    result = compute([item(-5, W["pol"]), item(5, W["pol"])], BASE)
+    assert result.value == pytest.approx(0.0, abs=0.01)
+    assert status_of(result.value, BASE, result.items)["key"] == "attention"
+
+
+def test_a_market_indicator_is_never_scored_like_a_stoppage():
+    row = {"indicator": "gold", "score": -4.82, "day": "2026-11-20", "value": 3900.0, "detail": ""}
+    limit = BASE.index["indicators"]["gold"]["max_score"]
+    assert indicator_item(row, datetime(2026, 11, 20, 12), BASE).value == -limit
 
 
 def test_news_of_one_situation_count_once():

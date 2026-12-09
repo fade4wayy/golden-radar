@@ -9,7 +9,7 @@ from pathlib import Path
 import yaml
 
 from .settings import CONFIG_DIR
-from .text import Lexicon
+from .text import Lexicon, Words
 
 CATEGORIES = ("eco", "pol", "soc", "tech", "nat")
 
@@ -24,6 +24,7 @@ class Driver:
     max: int
     half_life: float
     topic: Lexicon
+    topic_site: Lexicon
     require: Lexicon
     exclude: Lexicon
     near: Lexicon
@@ -31,10 +32,12 @@ class Driver:
     bad: Lexicon
     strong: Lexicon
     extreme: Lexicon
+    burden: Lexicon
     weaken: Lexicon
     side: dict[str, Lexicon]
     cat_cues: dict[str, Lexicon]
     cat_departments: dict[str, list[int]]
+    dep_cues: dict[int, Lexicon]
     departments: list[int]
     chain: list[str]
     max_far: int | None = None
@@ -66,8 +69,15 @@ class KnowledgeBase:
     extreme: Lexicon
     noise: Lexicon
     denial: Lexicon
+    harm: Lexicon
+    not_people: Words
+    absence: list[str]
+    background: list[str]
     negations: frozenset[str]
-    removals: frozenset[str]
+    removals: Words
+    stopped: Words
+    decrease: Words
+    increase: Words
     pending: frozenset[str]
     routine: Lexicon
     drivers: list[Driver]
@@ -115,6 +125,7 @@ def _driver(raw: dict) -> Driver:
         indicator=raw.get("indicator"),
         percent=bool(raw.get("percent", False)),
         topic=Lexicon(raw["topic"]),
+        topic_site=Lexicon(raw.get("topic_site")),
         require=Lexicon(raw.get("require")),
         exclude=Lexicon(raw.get("exclude")),
         near=Lexicon(raw.get("near")),
@@ -122,10 +133,12 @@ def _driver(raw: dict) -> Driver:
         bad=Lexicon(raw.get("bad")),
         strong=Lexicon(raw.get("strong")),
         extreme=Lexicon(raw.get("extreme")),
+        burden=Lexicon(raw.get("burden")),
         weaken=Lexicon(raw.get("weaken")),
         side={cat: Lexicon(cues) for cat, cues in (raw.get("side") or {}).items()},
         cat_cues={cat: Lexicon(cues) for cat, cues in (raw.get("cat_cues") or {}).items()},
         cat_departments={cat: list(ids) for cat, ids in (raw.get("cat_departments") or {}).items()},
+        dep_cues={int(dep): Lexicon(cues) for dep, cues in (raw.get("dep_cues") or {}).items()},
         departments=list(raw.get("departments", [])),
         chain=list(raw.get("chain", [])),
         why={1: raw.get("why_pos", ""), -1: raw.get("why_neg", ""), 0: raw.get("why_neutral", "")},
@@ -154,8 +167,15 @@ def load(config_dir: str | None = None) -> KnowledgeBase:
         routine=Lexicon(company["magnitude"]["routine"]),
         noise=Lexicon(company["noise"]),
         denial=Lexicon(company["denial"]),
+        harm=Lexicon(company["magnitude"]["harm"]),
+        not_people=Words(company["magnitude"]["not_people"]),
+        absence=list(company["absence"]),
+        background=list(company["background"]),
         negations=frozenset(company["negation"]),
-        removals=frozenset(company["removal"]),
+        removals=Words(company["removal"]),
+        stopped=Words(company["removal_before"]),
+        decrease=Words(company["decrease"]),
+        increase=Words(company["increase"]),
         pending=frozenset(company["pending"]),
         drivers=[_driver(d) for d in drivers["drivers"]],
         index=index,

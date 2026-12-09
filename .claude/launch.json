@@ -4,8 +4,26 @@
     {
       "name": "golden-radar",
       "runtimeExecutable": "uv",
-      "runtimeArgs": ["run", "golden-radar", "serve", "--port", "8030"],
+      "runtimeArgs": [
+        "run",
+        "golden-radar",
+        "serve",
+        "--port",
+        "8030"
+      ],
       "port": 8030
+    },
+    {
+      "name": "golden-radar-check",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": [
+        "run",
+        "golden-radar",
+        "serve",
+        "--port",
+        "8031"
+      ],
+      "port": 8031
     }
   ]
 }

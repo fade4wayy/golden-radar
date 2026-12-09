@@ -22,6 +22,18 @@
 | Индекс по звеньям производственной цепочки (8) | included | `views.py` |
 | Индекс по подразделениям (18) | included | `views.py` |
 | Лента событий, сортировка по силе влияния, фильтры | included | `/api/feed` |
+| Выделение серьёзных событий в ленте (от ±3, критические от ±4; в спокойный период — три главных) | included | `config/index.yaml` (`serious`, `critical`, `feed_top`), `views.py` (`feed`) |
+| Конец плохого события и снижение затрат дают плюс («забастовка завершилась», «роялти снижено») | included | `config/company.yaml` (`removal`, `decrease`, `increase`), `burden` в `config/drivers.yaml` |
+| Прямая новость о компании со словом потери получает минус без слова направления | included | `scoring._fire`, `magnitude.harm` |
+| Суть в тексте: предложение с названием компании оценивается как заголовок, не сильнее ±3 | included | `scoring._from_text`, `from_text` в `config/index.yaml` |
+| Предел балла рыночных показателей ±3 | included | `max_score` в `config/index.yaml` |
+| Статус не «нейтральный», пока в силе событие на −4 и сильнее; суммы минусов и плюсов рядом с индексом | included | `index.status_of`, `views.overview` |
+| Независимый аудит: отчёт, 70 слепых новостей, первый прогон | included | `data/reports/audit_independent*.{md,jsonl,json}` |
+| Короткое объяснение оценки одной фразой (в ленте, карточке, проверке и таблице); разбор по шагам — по запросу | included | `scoring.py` (`_summary`), поле `summary` |
+| «Главное за минуту» под индексом: обстановка, главная причина, новое за сутки, кому смотреть первым | included | `views.py` (`_brief`), `/api/overview` |
+| Одна строка ленты на ситуацию, оценки «по модели» свёрнуты в «Фон» | included | `views.py` (`feed`), `web/app.js` |
+| Прямое событие о компании уходит в свой канал: лицензия, названное в заголовке подразделение | included | `config/drivers.yaml` (`topic_site`, `dep_cues`) |
+| Слепой набор «жюри»: 64 новости с текстом, источником и датой | included | `data/gold/stress_jury.jsonl`, `data/reports/stress_jury_first_run.json` |
 | Проверка своей новости и «что будет с индексом» | included | `/api/check` |
 | Проверка списка или файла новостей с индексом по набору и таблицей CSV | included | `/api/batch`, `golden-radar score-file` |
 | Обещание снять ограничение («когда отменят лимиты») не считается снятием | included | `config/company.yaml` (`pending`) |

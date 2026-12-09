@@ -78,11 +78,11 @@ def save_score(conn: sqlite3.Connection, news_id: int, score: Score, base: Knowl
     trace = {**score.trace, "actions": score.actions}
     conn.execute(
         "UPDATE news SET impact=?, tone=?, cat_eco=?, cat_pol=?, cat_soc=?, cat_tech=?, cat_nat=?, lead_driver=?,"
-        " half_life=?, confidence=?, by_model=?, departments=?, chain=?, explanation=?, trace=?, kb_version=?,"
+        " half_life=?, confidence=?, by_model=?, departments=?, chain=?, explanation=?, summary=?, trace=?, kb_version=?,"
         " scored_at=?, kind=?, confirmed=?, effects=? WHERE id=?",
         (score.impact_exact, score.tone, *(score.categories[c] for c in CATEGORIES), score.lead_driver,
          score.half_life, score.confidence, int(score.by_model), json.dumps(score.departments),
-         json.dumps(score.chain), score.explanation, json.dumps(trace, ensure_ascii=False), base.version,
+         json.dumps(score.chain), score.explanation, score.summary, json.dumps(trace, ensure_ascii=False), base.version,
          now_utc().isoformat(), score.kind, int(bool(score.confirmed)), json.dumps(score.effects, ensure_ascii=False),
          news_id))
 

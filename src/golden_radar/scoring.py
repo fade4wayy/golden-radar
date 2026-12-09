@@ -20,7 +20,7 @@ from dataclasses import asdict, dataclass, field
 from . import kb as kb_module, reading as reading_module
 from .kb import CATEGORIES, Driver, KnowledgeBase
 from .reading import Reading
-from .text import Hit, Lexicon, negated, pending, normalize, round_half_away
+from .text import Hit, Lexicon, followed, negated, pending, said_after, said_before, normalize, round_half_away
 
 LEAD_CHARS = 1200  # how much of the body is read for topics and geography
 CUE_CHARS = 400    # how much of the body is read for direction and strength cues
@@ -53,7 +53,7 @@ class Fired:
     strength_why: list[str]
     shift_why: list[str]
     sign_why: list[str]
-    sign_from: str  # cue | lifted | default | denial | mixed | mitigation
+    sign_from: str  # cue | lifted | harm | default | denial | mixed | mitigation
     far_scale: float
     cats: dict[str, int]
     why: str
@@ -62,6 +62,7 @@ class Fired:
     chain: list[str]
     indicator: str | None
     clause: int | None = None  # the part of a mixed headline the factor belongs to
+    focus: list[int] = field(default_factory=list)  # departments this very news is about: they get its full strength
 
 
 @dataclass
@@ -76,7 +77,8 @@ class Score:
     half_life: float | None = None
     confidence: float = 0.0
     by_model: bool = False
-    explanation: str = ""
+    explanation: str = ""  # how the score was built, step by step
+    summary: str = ""      # one sentence for a manager: what it changes and for whom
     actions: list[str] = field(default_factory=list)
     trace: dict = field(default_factory=dict)
     kind: str = "event"
@@ -144,8 +146,11 @@ def confidence_for(base: KnowledgeBase, n_sources: int, model_disagrees: bool, b
     return round(max(0.3, min(1.0, value)), 2)
 
 
+_SENTENCE = re.compile(r"(?<=[.!?…])\s+")
+
+
 def score_news(title: str, text: str = "", *, body: str = "", n_sources: int = 1,
-               base: KnowledgeBase | None = None, model=None) -> Score:
+               base: KnowledgeBase | None = None, model=None, _cap: float = 5.0) -> Score:
     """`text` is the lead from the feed, `body` the article itself.
 
     The topic must be named in the headline; the feed lead adds the place and the cue words. The article is not
@@ -171,19 +176,24 @@ def score_news(title: str, text: str = "", *, body: str = "", n_sources: int = 1
     if noise and ctx.tier != "site":
         trace["noise"] = noise
     elif reading.not_an_event and ctx.tier != "site":
-        return Score(explanation=f"Это {reading.kind_label} ({reading.kind_why}), а не событие: оценка не начисляется.",
+        reason = f"Это {reading.kind_label} ({reading.kind_why}), а не событие: оценка не начисляется."
+        return Score(explanation=reason, summary=reason,
                      kind=reading.kind, confirmed=confirmed, trace=trace)
     else:
         fired = [f for d in base.drivers if (f := _fire(d, doc, ctx, base, reading=reading)) is not None]
         if len(fired) == 1 and fired[0].clause is not None:  # the other part of the headline belongs to no other factor
             fired = [_fire(next(d for d in base.drivers if d.id == fired[0].id), doc, ctx, base, alone=True, reading=reading)]
 
+    if not fired and not noise and _cap == 5.0:
+        inner = _from_text(title, text, body, n_sources, base, model)
+        if inner is not None:
+            return inner
     if not fired:
         if opinion and not noise and opinion["p_relevant"] >= base.index["model_pass"]:
             return _by_model(opinion, base, trace, reading, confirmed)
         reason = ("Новость о спорте, культуре или досуге: компании не касается."
                   if noise else "Не касается компании: факторы влияния не найдены.")
-        return Score(explanation=reason, kind=reading.kind, confirmed=confirmed, trace=trace)
+        return Score(explanation=reason, summary=reason, kind=reading.kind, confirmed=confirmed, trace=trace)
 
     if reading.weight != 1:  # a plan or a statement: it has not happened yet
         for f in fired:
@@ -205,7 +215,7 @@ def score_news(title: str, text: str = "", *, body: str = "", n_sources: int = 1
     mixed = list(parts.values()) if len({f.value > 0 for f in parts.values()}) > 1 else []
     if mixed:
         exact = sum(f.value for f in mixed)
-    exact = round(max(-5.0, min(5.0, exact)), 2)
+    exact = round(max(-_cap, min(_cap, exact)), 2)
     impact = round_half_away(exact)
 
     categories = dict.fromkeys(CATEGORIES, 0)
@@ -233,12 +243,36 @@ def score_news(title: str, text: str = "", *, body: str = "", n_sources: int = 1
         half_life=lead.half_life,
         confidence=confidence_for(base, n_sources, disagrees, False, reading.official, reading.has_article),
         explanation=_explain(fired, impact, disagrees, mixed, reading, confirmed, effects),
+        summary=_summary(lead, impact, mixed, reading, effects),
         actions=_unique(f.action for f in fired[:2] if f.action),
         trace=trace,
         kind=reading.kind,
         confirmed=confirmed,
         effects=effects,
     )
+
+
+def _from_text(title: str, text: str, body: str, n_sources: int, base: KnowledgeBase, model) -> Score | None:
+    """The headline names no topic, but a sentence of the lead names the company and what happened to it.
+
+    Only sentences that name the company or the deposit are read, each as if it were a headline; the score is capped.
+    """
+    rule = base.index["from_text"]
+    best: Score | None = None
+    for sentence in _SENTENCE.split((text or "")[:rule["chars"]]):
+        words = len(sentence.split())
+        if not rule["min_words"] <= words <= rule["max_words"] or not base.geo["site"].any(normalize(sentence)):
+            continue
+        score = score_news(sentence, "", body=body or text, n_sources=n_sources, base=base, model=model, _cap=float(rule["cap"]))
+        if score.impact and not score.by_model and (best is None or abs(score.impact_exact) > abs(best.impact_exact)):
+            best, quote = score, sentence.strip()
+    if best is None:
+        return None
+    best.trace["from_text"] = quote
+    note = f"Заголовок тему не называет, оценка взята из текста: «{quote}». Такая оценка не бывает сильнее ±{rule['cap']:g}."
+    best.explanation = f"{note} {best.explanation}"
+    best.summary = f"{best.summary} Суть — в тексте новости, а не в заголовке."
+    return best
 
 
 def _effects(fired: list[Fired], exact: float, mixed: bool, reading: Reading, base: KnowledgeBase) -> list[dict]:
@@ -258,7 +292,7 @@ def _effects(fired: list[Fired], exact: float, mixed: bool, reading: Reading, ba
         # a factor whose departments depend on what the news is about names them itself
         chosen = list(f.departments) if base.driver(f.id).cat_departments else _unique(list(f.departments) + list(spec))
         for dep in chosen:
-            entry = spec.get(dep, {})
+            entry = {**spec.get(dep, {}), "share": 1.0} if dep in f.focus else spec.get(dep, {})
             if not (lead or mixed) and float(entry.get("share", 0)) < cfg["side_share"]:
                 continue  # a side factor adds only the departments it hits in full
             reached = value * float(entry.get("share", cfg["default_share"]))
@@ -296,7 +330,13 @@ def _context(doc: _Doc, base: KnowledgeBase) -> _Context:
 
 def _fire(driver: Driver, doc: _Doc, ctx: _Context, base: KnowledgeBase, alone: bool = False,
           reading: Reading | None = None) -> Fired | None:
-    topic = [h for h in driver.topic.find(doc.body) if doc.in_title(h)]  # the headline names what the news is about
+    def named(lexicon: Lexicon) -> list[Hit]:  # «на фоне ограничений» is the background, not what the news is about
+        return [h for h in lexicon.find(doc.body)
+                if doc.in_title(h) and not said_before(doc.body, h.start, base.background)]
+
+    topic = named(driver.topic)  # the headline names what the news is about
+    if not topic and ctx.tier == "site":  # the company is named: a shorter word is enough to tell the channel
+        topic = named(driver.topic_site)
     if not topic or driver.exclude.any(doc.body):
         return None
     if driver.require and not driver.require.any(doc.body):
@@ -353,6 +393,10 @@ def _fire(driver: Driver, doc: _Doc, ctx: _Context, base: KnowledgeBase, alone: 
     if reading and driver.percent and (reading.percent or 0) >= base.facts["big_percent"] and strength < 2:
         strength += 1
         strength_why = strength_why + [reading.percent_text]
+    small = base.facts["small_percent"]
+    if reading and driver.percent and reading.percent is not None and reading.percent < small:
+        shift -= 1
+        shift_why.append(f"изменение меньше {small:g} %: «{reading.percent_text}» (−1)")
     near_site = ctx.tier in ("site", "region")
     cap = driver.max if near_site or driver.max_far is None else driver.max_far
     level = max(0, min(cap, driver.base + closeness + strength + shift))
@@ -367,20 +411,32 @@ def _fire(driver: Driver, doc: _Doc, ctx: _Context, base: KnowledgeBase, alone: 
         denied.append("нет")
     if denied and sign < 0:  # the bad thing was denied, called off or voted down: nothing is charged
         sign, sign_why, sign_from = 0, [denied[0]], "denial"
+    elif denied and sign > 0 and sign_from == "cue":  # «проверка не выявила нарушений»: the good news is that nothing happened
+        sign_from = "lifted"
     averted = [h.text for h in base.mitigation.find(doc.body) if doc.in_title(h)]
     if averted and sign < 0:  # «чтобы защитить банки от санкций»: the risk is being taken away
         sign, sign_why, sign_from = 0, [averted[0]], "mitigation"
+    harm = _texts([h for lex in (base.harm, base.extreme, driver.extreme) for h in lex.find(doc.body)
+                   if doc.in_cue_zone(h) and not negated(doc.body, h.start, base.negations)
+                   and not negated(doc.body, h.start, base.removals) and not followed(doc.body, h.end, base.removals)
+                   and not said_after(doc.body, h.end, base.absence) and not followed(doc.body, h.end, base.not_people, 2)])
+    if sign == 0 and sign_from == "default" and strength > 0 and harm and ctx.tier == "site":  # «пострадали шесть человек»
+        sign, sign_why, sign_from = -1, harm[:2], "harm"
     scale = driver.impact_scale * (driver.default_scale if sign_from == "default" else base.index["lifted_scale"] if sign_from == "lifted" else 1.0)
     far_scale = 1.0 if near_site else driver.far_scale  # the category shows the link, the impact what reaches the site
     scale *= far_scale
 
-    category, departments = driver.category, list(driver.departments)
+    category, departments, focus = driver.category, list(driver.departments), []
     if driver.cat_cues:  # the company by name: the category follows what the news is about
         counts = {cat: len(lex.find(doc.body)) for cat, lex in driver.cat_cues.items()}
         best = max(counts, key=counts.get)
         if counts[best]:
             category = best
-        departments = driver.cat_departments.get(category, []) + departments
+        focus = list(driver.cat_departments.get(category, []))
+        named = [dep for dep, lex in driver.dep_cues.items() if any(doc.in_title(h) for h in lex.find(doc.body))]
+        if named:  # the headline names the unit itself: «на ЗИФ», «малая ГЭС», «хвостохранилище»
+            focus = named
+        departments = focus + [d for d in departments if d not in focus]
     cats = {category: level}
     for cat, lex in driver.side.items():
         if cat != category and lex.any(doc.body):
@@ -393,17 +449,19 @@ def _fire(driver: Driver, doc: _Doc, ctx: _Context, base: KnowledgeBase, alone: 
         topic=_texts(topic)[:4], closeness_why=closeness_why, strength_why=strength_why, shift_why=shift_why,
         sign_why=sign_why, sign_from=sign_from, far_scale=far_scale, cats=cats, why=driver.why.get(sign) or driver.why.get(0, ""),
         action=driver.action, departments=departments, chain=list(driver.chain), indicator=driver.indicator,
-        clause=clause,
+        clause=clause, focus=focus,
     )
 
 
 def _strength(driver: Driver, doc: _Doc, base: KnowledgeBase) -> tuple[int, list[str]]:
-    def cues(*lexicons: Lexicon) -> list[str]:
+    def cues(*lexicons: Lexicon, people: bool = False) -> list[str]:
         hits = [h for lex in lexicons for h in lex.find(doc.body)
-                if doc.in_cue_zone(h) and not negated(doc.body, h.start, base.negations)]
+                if doc.in_cue_zone(h) and not negated(doc.body, h.start, base.negations)
+                and not said_after(doc.body, h.end, base.absence)  # «пострадавших нет»
+                and not (people and followed(doc.body, h.end, base.not_people, 2))]  # «гибель рыбы»
         return _texts(hits)
 
-    extreme = cues(base.extreme, driver.extreme)
+    extreme = cues(base.extreme, driver.extreme, people=True)
     if extreme:
         return 2, extreme[:3]
     strong = cues(base.strong, driver.strong)
@@ -429,6 +487,12 @@ def _sign(driver: Driver, doc: _Doc, base: KnowledgeBase, clause: int | None = N
     """
     good_hits, bad_hits = driver.good.find(doc.body), driver.bad.find(doc.body)
 
+    def outside(hits: list[Hit], longer: list[Hit]) -> list[Hit]:  # «отменил льготы» outweighs «льготы»
+        return [h for h in hits if not any(o.start <= h.start and h.end <= o.end and o.end - o.start > h.end - h.start
+                                           for o in longer)]
+
+    good_hits, bad_hits = outside(good_hits, bad_hits), outside(bad_hits, good_hits)
+
     def tally(zone) -> tuple[int, list[str], str] | None:
         plus, minus, words, cancelled, lifted = 0, 0, [], [], 0
         for hits, direction in ((good_hits, 1), (bad_hits, -1)):
@@ -438,7 +502,9 @@ def _sign(driver: Driver, doc: _Doc, base: KnowledgeBase, clause: int | None = N
                 if direction > 0 and pending(doc.body, hit.start, base.pending):
                     continue  # «когда снимут ограничения»: the good thing has not happened yet
                 denied = negated(doc.body, hit.start, base.negations)
-                removed = (direction < 0 and negated(doc.body, hit.start, base.removals)
+                removed = (direction < 0 and (negated(doc.body, hit.start, base.removals)
+                                              or negated(doc.body, hit.start, base.stopped)
+                                              or followed(doc.body, hit.end, base.removals))
                            and not pending(doc.body, hit.start, base.pending))
                 if denied and direction < 0:  # «не закрыт»: the bad thing did not happen
                     cancelled.append("не " + hit.text)
@@ -459,20 +525,33 @@ def _sign(driver: Driver, doc: _Doc, base: KnowledgeBase, clause: int | None = N
         a, b = doc.clauses[index]
         return lambda hit: a <= hit.start < b
 
+    def relief(a: int, b: int) -> tuple[int, list[str], str] | None:
+        """The headline names the burden itself (a tax, a tariff, a fire) and says it is over, smaller or bigger."""
+        hits = [h for h in driver.burden.find(doc.body) if a <= h.start < b]
+        for hit in hits:
+            if pending(doc.body, hit.start, base.pending):
+                return None
+            if (negated(doc.body, hit.start, base.removals) or negated(doc.body, hit.start, base.stopped)
+                    or followed(doc.body, hit.end, base.removals)):
+                return 1, [f"сняли: {hit.text}"], "lifted"
+        words = doc.title[a:b].split()
+        said = [w for i, w in enumerate(words) if not (i and words[i - 1] in base.negations)]
+        down, up = [w for w in said if w in base.decrease], [w for w in said if w in base.increase]
+        if hits and bool(down) != bool(up):
+            return (1 if down else -1), [hits[0].text, (down or up)[0]], "cue"
+        return None
+
     if clause is not None:
         own = tally(part(clause))
         rest = [r for i in range(len(doc.clauses)) if alone and i != clause for r in [tally(part(i))] if r and r[0]]
         if alone and own and own[0] and any(r[0] == -own[0] for r in rest):  # «открыли, однако пропускают только днём»
             return 0, _unique(own[1] + [w for r in rest for w in r[1]])[:4], "mixed"
-        return own or (driver.default_sign, [], "default")
+        return own or relief(*doc.clauses[clause]) or (driver.default_sign, [], "default")
     found = [r for r in (tally(part(i)) for i in spread or []) if r and r[0]]
     if len({r[0] for r in found}) > 1:
         return 0, _unique(w for r in found for w in r[1])[:4], "mixed"
-    for zone in (doc.in_title, doc.in_cue_zone):
-        result = tally(zone)
-        if result:
-            return result
-    return driver.default_sign, [], "default"
+    result = tally(doc.in_title) or relief(0, len(doc.title)) or tally(doc.in_cue_zone)
+    return result or (driver.default_sign, [], "default")
 
 
 def _by_model(opinion: dict, base: KnowledgeBase, trace: dict, reading: Reading, confirmed: bool | None) -> Score:
@@ -495,9 +574,33 @@ def _by_model(opinion: dict, base: KnowledgeBase, trace: dict, reading: Reading,
     return Score(
         impact_exact=exact, impact=impact, tone=TONES[(impact > 0) - (impact < 0)], categories=categories,
         departments=departments, chain=[], lead_driver=None, half_life=7.0,
-        confidence=confidence_for(base, 1, False, True), by_model=True, explanation=explanation, trace=trace,
+        confidence=confidence_for(base, 1, False, True), by_model=True, explanation=explanation,
+        summary="Правила не нашли канал влияния, но собственная модель считает новость значимой для компании: оценка слабая.",
+        trace=trace,
         kind=reading.kind, confirmed=confirmed, effects=effects,
     )
+
+
+def _summary(lead: Fired, impact: int, mixed: list[Fired], reading: Reading, effects: list[dict]) -> str:
+    """One sentence: what the event changes for the company and which department it reaches first."""
+    if mixed:
+        text = "в новости две части с разным знаком: " + " и ".join(f"{f.why} ({_signed(f.value)})" for f in mixed)
+    elif not impact and lead.sign_from == "denial":
+        text = "плохое событие опровергнуто или отменено, влияние не начисляется"
+    elif not impact and lead.sign_from == "mitigation":
+        text = "речь о попытке снять риск, влияние не начисляется"
+    elif not impact and lead.sign_from == "mixed":
+        text = "хорошая и плохая части новости уравновешивают друг друга, влияние не начисляется"
+    else:
+        text = lead.why
+    hit = next((e for e in effects if e["score"]), None)
+    if impact and hit:
+        text += f"; сильнее всего затронуто подразделение «{hit['name']}»"
+    if impact and lead.sign_from == "lifted":
+        text += ". Плохое снято или не подтвердилось: это возврат к норме, оценка вдвое слабее"
+    elif impact and reading.weight != 1:
+        text += f". Тип материала — {reading.kind_label}: оценка снижена"
+    return text[:1].upper() + text[1:] + "."
 
 
 def _explain(fired: list[Fired], impact: int, disagrees: bool, mixed: list[Fired] | None, reading: Reading,
@@ -518,11 +621,14 @@ def _explain(fired: list[Fired], impact: int, disagrees: bool, mixed: list[Fired
     level.extend(lead.shift_why)
     parts.append(f"Уровень {lead.level} из 5: {', '.join(level)}.")
 
-    if lead.sign_from in ("cue", "lifted"):
+    if lead.sign_from == "harm":
+        words = ", ".join(f"«{w}»" for w in lead.sign_why)
+        parts.append(f"Знак минус: в новости названы потери ({words}).")
+    elif lead.sign_from in ("cue", "lifted"):
         words = ", ".join(f"«{w}»" for w in lead.sign_why)
         parts.append(f"Знак {'плюс' if lead.sign > 0 else 'минус'} по словам {words}.")
         if lead.sign_from == "lifted":
-            parts.append("Ограничение снято: это возврат к норме, поэтому оценка вдвое слабее.")
+            parts.append("Плохое снято или не подтвердилось: это возврат к норме, поэтому оценка вдвое слабее.")
     elif lead.sign:
         note = " Направление в новости не названо, поэтому оценка слабее." if lead.scale < 1 else ""
         parts.append(f"Знак {'плюс' if lead.sign > 0 else 'минус'} — обычное направление для этого фактора.{note}")

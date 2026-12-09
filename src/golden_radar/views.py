@@ -53,6 +53,8 @@ def score_public(score: Score, base: KnowledgeBase) -> dict:
         "by_model": score.by_model,
         "relevant": score.relevant,
         "critical": abs(score.impact) >= base.index["critical"],
+        "serious": abs(score.impact) >= base.index["serious"],
+        "summary": score.summary,
         "explanation": score.explanation,
         "actions": score.actions,
         "trace": score.trace,
@@ -81,10 +83,12 @@ def event_public(row: sqlite3.Row | dict, base: KnowledgeBase, full: bool = Fals
         "by_model": bool(row["by_model"]),
         "n_sources": row["n_sources"],
         "critical": abs(impact) >= base.index["critical"],
+        "serious": abs(impact) >= base.index["serious"],
         "kind": {"key": row["kind"] or "event", "label": base.material["labels"][row["kind"] or "event"]},
         "confirmed": bool(row["confirmed"]),
         "effects": json.loads(row["effects"] or "[]"),
         "situation": row["situation"],
+        "summary": row["summary"] or "",
     }
     if full:
         trace = json.loads(row["trace"] or "{}")
@@ -160,20 +164,25 @@ def overview(conn: sqlite3.Connection, base: KnowledgeBase, now: datetime) -> di
         "critical_week": sum(1 for m in markers if m["day"] >= week_ago[:10]),
         "in_force": sum(1 for i in items if i.kind == "event" and i.weight > 0),
     }
+    index = {
+        "value": round(result.value, 2),
+        "status": idx.status_of(result.value, base, result.items),
+        "minus": round(sum(i.contribution for i in result.items if i.contribution < 0), 2),
+        "plus": round(sum(i.contribution for i in result.items if i.contribution > 0), 2),
+        "delta_day": round(result.value - value_at(now - timedelta(days=1)), 2),
+        "delta_week": round(result.value - value_at(now - timedelta(days=7)), 2),
+        "operational": round(operational, 2),
+        "strategic": round(result.value - operational, 2),
+    }
+    top = _situations_public(conn, result.items, base, now)
     return {
         "generated_at": now.isoformat(),
         "company": base.company["name"],
-        "index": {
-            "value": round(result.value, 2),
-            "status": idx.status_of(result.value, base),
-            "delta_day": round(result.value - value_at(now - timedelta(days=1)), 2),
-            "delta_week": round(result.value - value_at(now - timedelta(days=7)), 2),
-            "operational": round(operational, 2),
-            "strategic": round(result.value - operational, 2),
-        },
+        "index": index,
+        "brief": _brief(conn, index, top, departments, now, base, sum(abs(i.contribution) for i in result.items)),
         "series": idx.series(conn, now, base),
         "markers": markers,
-        "top": _situations_public(conn, result.items, base, now)[:10],
+        "top": top[:10],
         "by_category": by_category,
         "by_horizon": [
             {"key": "operational", "label": f"Оперативное: до {horizon} дней", "contribution": round(operational, 3)},
@@ -188,6 +197,43 @@ def overview(conn: sqlite3.Connection, base: KnowledgeBase, now: datetime) -> di
     }
 
 
+def _change(delta: float) -> str:
+    return ru(delta, 1, True) if abs(delta) >= 0.05 else "без изменений"
+
+
+def _brief(conn: sqlite3.Connection, index: dict, top: list[dict], departments: list[dict], now: datetime,
+           base: KnowledgeBase, total: float) -> list[dict]:
+    """The picture in a minute: where the index stands, what holds it there, what is new, who looks first."""
+    lines = [{"key": "state", "label": "Обстановка", "text":
+              f"Индекс {ru(index['value'], 1, True)}: {index['status']['label'].lower()}. "
+              f"За сутки {_change(index['delta_day'])}, за неделю {_change(index['delta_week'])}."}]
+    main = next((t for t in top if t["counted"]), None)
+    if main and total:
+        part = abs(main["contribution"]) / total
+        share = f"{round(100 * part)} % всех вкладов в индекс"
+        if part > base.index["one_event_share"]:
+            share += ": индекс сейчас держится на одном событии"
+        row = conn.execute("SELECT summary FROM news WHERE id=?", (main["id"],)).fetchone() if main["kind"] == "event" else None
+        lines.append({"key": "reason", "label": "Главная причина", "id": main["id"] if main["kind"] == "event" else None,
+                      "text": f"{main['title']} — {share}." + (f" {row['summary']}" if row and row["summary"] else "")})
+    since = (now - timedelta(days=1)).isoformat()
+    fresh = conn.execute(
+        "SELECT id, title, impact, kind, confirmed, n_sources FROM news WHERE dup_of IS NULL AND lead_driver IS NOT NULL"
+        " AND impact != 0 AND published_at >= ? AND published_at <= ?", (since, now.isoformat())).fetchall()
+    if fresh:  # the strongest; among equals a fact before a statement, then the one more officials and outlets stand behind
+        first = max(fresh, key=lambda r: (abs(round_half_away(r["impact"])), base.material["weights"].get(r["kind"] or "event", 1.0),
+                                          r["confirmed"], r["n_sources"], abs(r["impact"])))
+        lines.append({"key": "fresh", "label": "Новое за сутки", "id": first["id"], "text":
+                      f"Событий с влиянием: {len(fresh)}. Самое сильное: {first['title']} "
+                      f"({ru(round_half_away(first['impact']), 0, True)})."})
+    else:
+        lines.append({"key": "fresh", "label": "Новое за сутки", "id": None, "text": "Новых событий с влиянием на компанию нет."})
+    pressed = [d["name"] for d in departments if d["index"] <= -base.index["brief_department"]][:3]
+    if pressed:
+        lines.append({"key": "who", "label": "Кому смотреть первым", "id": None, "text": ", ".join(pressed) + "."})
+    return lines
+
+
 def _situations_public(conn: sqlite3.Connection, items: list[idx.Item], base: KnowledgeBase, now: datetime) -> list[dict]:
     """What the index is made of, one line per situation: its strongest event, how many news, how it develops."""
     groups: dict[object, list[idx.Item]] = {}
@@ -199,10 +245,13 @@ def _situations_public(conn: sqlite3.Connection, items: list[idx.Item], base: Kn
         news.setdefault(row["situation"], []).append(dict(row))
     out = []
     for (kind, key), group in groups.items():
-        peak = max(abs(i.value) for i in group)
-        # the face of a situation: among its strongest events, the one more outlets and officials stand behind
-        lead = max((i for i in group if abs(i.value) >= base.index["situations"]["face_share"] * peak),
-                   key=lambda i: (i.meta.get("n_sources", 1), i.meta.get("confirmed", False), abs(i.value)))
+        strength = lambda i: abs(i.meta.get("impact", i.value))  # as scored, not as decayed: the first report stays the face
+        peak = max(strength(i) for i in group)
+        # the face of a situation: among its strongest events, a fact rather than a statement, then the one more
+        # officials and outlets stand behind
+        lead = max((i for i in group if strength(i) >= base.index["situations"]["face_share"] * peak),
+                   key=lambda i: (base.material["weights"].get(i.meta.get("kind"), 1.0), i.meta.get("confirmed", False),
+                                  i.meta.get("n_sources", 1), abs(i.value)))
         entry = _item_public(lead, base)
         entry["contribution"] = round(sum(i.contribution for i in group), 3)
         entry["counted"] = any(i.rank_factor > 0 for i in group)
@@ -211,9 +260,9 @@ def _situations_public(conn: sqlite3.Connection, items: list[idx.Item], base: Kn
             state = situations.state(events, now, base)
             entry.update({"situation": key, "news": len(events), "state": {"key": state, "label": situations.STATE_LABEL[state]},
                           "since": min(e["published_at"] for e in events) if events else None})
-        if abs(entry["contribution"]) >= 0.005:
-            out.append(entry)
-    return sorted(out, key=lambda e: abs(e["contribution"]), reverse=True)
+        out.append(entry)
+    floor = max(0.005, base.index["situations"]["min_share"] * sum(abs(e["contribution"]) for e in out))
+    return sorted((e for e in out if abs(e["contribution"]) >= floor), key=lambda e: abs(e["contribution"]), reverse=True)
 
 
 def _indicators(conn: sqlite3.Connection, items: list[idx.Item], base: KnowledgeBase, now: datetime) -> list[dict]:
@@ -263,9 +312,24 @@ def feed(conn: sqlite3.Connection, base: KnowledgeBase, now: datetime, *, days: 
         event["value_now"] = round(item.value, 2) if item else 0.0
         event["contribution"] = round(item.contribution, 3) if item else 0.0
         items.append(event)
+    # the strongest first; inside one score: a rule before the model, the exact value, who confirms it, how fresh it is
     items.sort(key=lambda e: e["published_at"], reverse=True)
-    items.sort(key=lambda e: abs(e["impact"]), reverse=True)
-    return {"total": len(items), "items": items[:limit], "days": days}
+    items.sort(key=lambda e: (abs(e["impact"]), not e["by_model"], abs(e["impact_exact"]), e["confirmed"], e["n_sources"]),
+               reverse=True)
+    news_total = len(items)
+    rows_out, by_situation = [], {}
+    for event in items:  # one situation is one row: its strongest news, the rest are counted
+        first = by_situation.get(event["situation"]) if event["situation"] is not None else None
+        if first is not None:
+            first["more"] += 1
+            continue
+        event["more"] = 0
+        by_situation[event["situation"]] = event
+        rows_out.append(event)
+    if not any(e["serious"] for e in rows_out):  # a quiet period still shows what to read first
+        for event in rows_out[:base.index["feed_top"]]:
+            event["top"] = abs(event["impact"]) >= base.index["feed_top_min"] and not event["by_model"]
+    return {"total": len(rows_out), "news_total": news_total, "items": rows_out[:limit], "days": days}
 
 
 def event_detail(conn: sqlite3.Connection, base: KnowledgeBase, news_id: int, now: datetime) -> dict | None:
@@ -324,14 +388,14 @@ def batch(rows: list[dict], base: KnowledgeBase, model) -> dict:
                 half_life=score.half_life or 7.0, departments=score.departments, chain=score.chain,
                 shares=_effect_shares(score)))
     value = round(idx.compute(items, base).value, 2)
-    return {"items": out, "index": value, "status": idx.status_of(value, base),
+    return {"items": out, "index": value, "status": idx.status_of(value, base, items),
             "counts": {"total": len(out), "relevant": sum(i["relevant"] for i in out),
                        "negative": sum(i["impact"] < 0 for i in out), "positive": sum(i["impact"] > 0 for i in out),
                        "critical": sum(i["critical"] for i in out)}}
 
 
 BATCH_COLUMNS = ["Заголовок", "Тип материала", "Тональность", "Экономический", "Политический", "Социальный",
-                 "Технологический", "Природный", "Влияние", "Подразделения", "Влияние по подразделениям", "Объяснение"]
+                 "Технологический", "Природный", "Влияние", "Объяснение", "Подразделения", "Влияние по подразделениям", "Как получена оценка"]
 
 
 def batch_rows(result: dict) -> list[list]:
@@ -340,7 +404,8 @@ def batch_rows(result: dict) -> list[list]:
         return " ".join(f"{e['name']} ({ru(e['score'], 0, True)}): {e['text']}" for e in item["effects"] if e["score"])
 
     return [[i["title"], i["reading"]["kind"]["label"], i["tone"], *(i["categories"][c] for c in CATEGORIES), i["impact"],
-             ", ".join(d["name"] for d in i["departments"]), per_department(i), i["explanation"]] for i in result["items"]]
+             i["summary"], ", ".join(d["name"] for d in i["departments"]), per_department(i), i["explanation"]]
+            for i in result["items"]]
 
 
 def digest(conn: sqlite3.Connection, base: KnowledgeBase, now: datetime) -> dict:
@@ -359,7 +424,7 @@ def digest(conn: sqlite3.Connection, base: KnowledgeBase, now: datetime) -> dict
     live = [i for i in data["indicators"] if not i["stale"] and i["score"]]
     if live:
         lines.append("Показатели: " + "; ".join(f"{i['name'].lower()} — {i['detail']}" for i in live) + ".")
-    pressed = [d["name"] for d in data["departments"] if d["index"] <= -1][:4]
+    pressed = [d["name"] for d in data["departments"] if d["index"] <= -base.index["brief_department"]][:4]
     if pressed:
         lines.append("Кому смотреть в первую очередь: " + ", ".join(pressed) + ".")
     return {"generated_at": data["generated_at"], "text": "\n".join(lines), "index": index, "top": data["top"][:5],

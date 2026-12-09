@@ -82,7 +82,7 @@ def event_item(row: dict, at: datetime, base: KnowledgeBase) -> Item | None:
         chain=json.loads(row["chain"] or "[]"),
         meta={"impact": impact, "published_at": row["published_at"], "source": row["source"],
               "categories": categories, "age_days": round(age_days, 2), "n_sources": row.get("n_sources") or 1,
-              "confirmed": bool(row.get("confirmed"))},
+              "confirmed": bool(row.get("confirmed")), "kind": row.get("kind") or "event"},
     )
 
 
@@ -94,9 +94,10 @@ def indicator_item(row: dict, at: datetime, base: KnowledgeBase) -> Item | None:
     if age_days < 0 or age_days > cfg["stale_days"]:
         return None  # a stale indicator says nothing about today
     driver = base.driver(cfg["driver"])
+    limit = float(cfg.get("max_score", 5.0))  # also holds for the scores stored before the limit was set
     return Item(
         kind="indicator", key=row["indicator"], title=f"{cfg['name']}: {row['detail'] or ''}".strip(": "),
-        driver=cfg["driver"], value=float(row["score"]), multiplier=float(cfg["weight"]),
+        driver=cfg["driver"], value=max(-limit, min(limit, float(row["score"]))), multiplier=float(cfg["weight"]),
         half_life=driver.half_life if driver else 3.0, category=driver.category if driver else None,
         departments=list(driver.departments) if driver else [], chain=list(driver.chain) if driver else [],
         meta={"day": row["day"], "raw_value": row["value"], "age_days": age_days},
@@ -164,12 +165,14 @@ def department_index(items: list[Item], base: KnowledgeBase, department: int) ->
     return weighted / (base.index["anchor"] + total), count
 
 
-def status_of(value: float, base: KnowledgeBase) -> dict:
-    for band in base.index["status"]:
-        if band["from"] <= value < band["to"]:
-            return {"key": band["key"], "label": band["label"]}
-    last = base.index["status"][-1]
-    return {"key": last["key"], "label": last["label"]}
+def status_of(value: float, base: KnowledgeBase, items: list[Item] | None = None) -> dict:
+    """The verbal status of an index value. A critical bad event still in force never reads as a neutral day."""
+    bands = base.index["status"]
+    band = next((b for b in bands if b["from"] <= value < b["to"]), bands[-1])
+    held = band["key"] == "neutral" and any(i.weight > 0 and i.value <= -base.index["critical"] for i in items or [])
+    if held:  # a +5 and a −5 average out to zero, but the day is not quiet
+        band = next(b for b in bands if b["key"] == "attention")
+    return {"key": band["key"], "label": band["label"], "held": held}
 
 
 # ----------------------------------------------------------------------------------------- database

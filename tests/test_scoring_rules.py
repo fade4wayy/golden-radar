@@ -114,11 +114,37 @@ def test_company_mention_takes_its_category_from_the_news():
     assert score.impact > 0 and score.categories["eco"] >= 3
 
 
+def test_a_direct_event_goes_to_its_own_channel():
+    revoked = score_news("Кабмин отозвал лицензию у «Альянс Алтын»")
+    assert revoked.impact <= -4 and revoked.lead_driver == "subsoil_law" and revoked.categories["pol"] >= 4
+    assert score_news("«Альянс Алтыну» продлили лицензию на Джеруй до 2045 года").impact >= 4
+    assert score_news("Нацбанк отозвал лицензию у страховой компании").impact == 0  # without the company it is not its licence
+
+
+def test_a_unit_named_in_the_headline_carries_the_score():
+    line = score_news("На ЗИФ Джеруй запустили новую линию измельчения")
+    assert line.impact > 0 and line.categories["tech"] >= 3 and line.departments[0] == 2
+    assert score_news("Малая ГЭС «Джеруй» выдала первый ток").departments[0] == 3
+
+
+def test_a_reduced_fine_is_a_relief_not_a_fine():
+    assert score_news("Суд отменил штраф руднику в Таласе").impact > 0
+    assert score_news("Экотехинспекция оштрафовала рудник в Таласе на 5 млн сомов").impact <= -3
+    assert score_news("Золото отыграло падение и обновило исторический максимум").impact > 0
+
+
 def test_explanation_names_the_factor_and_the_level():
     score = score_news("Перевал Отмок закрыт из-за снегопада")
     assert "Дороги и перевалы" in score.explanation and "Уровень" in score.explanation
     lead = score.trace["fired"][0]
     assert lead["level"] == lead["base"] + lead["closeness"] + lead["strength"] + lead["shift"]
+
+
+def test_the_short_explanation_is_one_sentence_about_the_company():
+    score = score_news("Перевал Отмок закрыт из-за снегопада")
+    assert "Закупки и логистика" in score.summary and "Уровень" not in score.summary and len(score.summary) < 200
+    assert "не начисляется" in score_news("Слухи о закрытии перевала Отмок опровергли").summary
+    assert score_news("Сборная выиграла матч").summary
 
 
 def test_more_sources_raise_confidence_not_strength():
@@ -208,3 +234,57 @@ def test_confirmation_needs_an_official_body_or_a_second_outlet():
     assert alone.confirmed is False and official.confirmed and twice.confirmed and headline_only.confirmed is None
     assert alone.confidence == pytest.approx(headline_only.confidence / 2)
     assert official.confidence > headline_only.confidence
+
+
+@pytest.mark.parametrize("title", [
+    "Забастовка на Джеруе завершилась",
+    "Рабочие Джеруя прекратили забастовку и вышли на смену",
+    "Пожар на фабрике Джеруй потушен, производство возобновлено",
+    "Кабмин отменил роялти для золотодобывающих компаний",
+    "Тариф на электроэнергию для промышленности снизят на 10%",
+    "Лицензию «Альянс Алтын» восстановили",
+])
+def test_the_end_of_a_bad_thing_is_good_news(title):
+    assert score_news(title).impact > 0
+
+
+@pytest.mark.parametrize("title", [
+    "Счета «Альянс Алтын» арестованы",
+    "«Альянс Алтын» сократит 300 сотрудников",
+    "Вахтовый автобус с работниками Джеруя попал в ДТП на перевале Отмок, пострадали шесть человек",
+    "Жерүй кенинде жумушчулар иш таштады",
+    "Лицензию ТЗРК приостановили",
+])
+def test_a_loss_of_the_company_needs_no_special_word(title):
+    assert score_news(title).impact <= -3
+
+
+@pytest.mark.parametrize("title", [
+    "На золотом руднике в Мали при обрушении погибли 40 человек",
+    "Учителя Оша объявили забастовку",
+    "В Бишкеке золотые украшения подорожали перед праздниками",
+    "Кыргызстан на полгода закрывает границы для импортного картофеля",
+    "Минздрав обвинили в срыве поставок лекарств для онкобольных",
+])
+def test_other_trades_and_other_countries_are_not_ours(title):
+    assert score_news(title).impact == 0
+
+
+def test_no_victims_does_not_make_an_event_stronger():
+    title = "В Таласской области произошло землетрясение"
+    calm = score_news(title, "Пострадавших нет, разрушений не зафиксировано.")
+    assert abs(calm.impact) <= abs(score_news(title).impact)
+    assert abs(score_news("Жители Таласского района пожаловались на гибель рыбы в реке Талас").impact) < 5
+
+
+def test_a_clean_inspection_is_a_relief_not_a_triumph():
+    score = score_news("Проверка Госэкотехинспекции не выявила нарушений на хвостохранилище Джеруя")
+    assert 0 < score.impact <= 2
+
+
+def test_the_essence_may_be_in_the_text_when_the_company_is_named_there():
+    score = score_news("Заседание кабмина: какие решения приняты",
+                       "Кабинет министров рассмотрел двенадцать вопросов. Кабмин принял решение приостановить лицензию "
+                       "ОсОО «Альянс Алтын» на месторождение Джеруй. Также утверждён план посевных работ.")
+    assert -3 <= score.impact < 0 and "Джеруй" in score.trace["from_text"]
+    assert score_news("Заседание кабмина: какие решения приняты", "Утверждён план посевных работ.").impact == 0

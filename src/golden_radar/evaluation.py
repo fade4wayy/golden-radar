@@ -601,6 +601,25 @@ def build_report(base: KnowledgeBase, model=None) -> dict:
         ], "note": f"Из проверенных новостей {in_gold} входят в эталон, поэтому показатели на эталоне после этих правок немного оптимистичны."
                    + (f" Чистое измерение до правок: {json.loads(before.read_text(encoding='utf-8'))['summary']}" if before.exists() else "")})
 
+    blind = []  # sets with the text of the news, written by agents that had not seen the rules
+    for label, items_path, first_path in (
+            ("Набор «жюри»: прямые, мировые, смешанные новости, суть в тексте", GOLD_DIR / "stress_jury.jsonl",
+             REPORTS_DIR / "stress_jury_first_run.json"),
+            ("Набор независимого аудита", REPORTS_DIR / "audit_independent_items.jsonl",
+             REPORTS_DIR / "audit_independent_first_run.json")):
+        if not items_path.exists() or not first_path.exists():
+            continue
+        rows = [json.loads(line) for line in items_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+        first = json.loads(first_path.read_text(encoding="utf-8"))
+        now = sum(_close(score_news(r["title"], r.get("text") or "", base=base, model=model).impact, r["impact"]) for r in rows)
+        blind.append([label, str(len(rows)), f"{first.get('close', first.get('summary', {}).get('close'))} из {len(rows)}",
+                      f"{now} из {len(rows)}"])
+    if blind:
+        sections.append({"type": "table", "title": "Слепые наборы с текстом новости",
+                         "columns": ["Набор", "Новостей", "Первый слепой прогон", "После общих правок"], "rows": blind,
+                         "note": "Влияние в пределах ±1 без противоположного знака. Честная мера — первый прогон: "
+                                 "после правок по ошибкам набор перестаёт быть слепым."})
+
     meta_path = DATA_DIR / "model" / "model_meta.json"
     if meta_path.exists():
         meta = json.loads(meta_path.read_text(encoding="utf-8"))

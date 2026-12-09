@@ -13,6 +13,10 @@ const SAMPLES = ['Перевал Отмок закрыт из-за снегоп�
   'Кабмин предложил повысить роялти для золотодобывающих компаний', 'На руднике Джеруй обрушение, погиб рабочий',
   'Сборная выиграла матч', 'Веерные отключения электроэнергии зимой'];
 const EVENTS = ['событие', 'события', 'событий'];
+const NEWS = ['новость', 'новости', 'новостей'];
+/** The highlight of an event: critical, serious, or the strongest of a quiet period. */
+const flagText = ev => ev.critical ? 'Критическое событие' : ev.serious ? 'Серьёзное событие' : ev.top ? 'Главное за период' : '';
+const flag = ev => flagText(ev) && h('span', { class: 'flag', 'data-testid': 'flag', text: flagText(ev) });
 const DAYS = ['день', 'дня', 'дней'];
 const FILTER_DEFAULTS = { days: '7', department: '', category: '', chain: '', q: '' };
 const REFRESH_MS = 60000;
@@ -137,7 +141,7 @@ function traceBlock(trace) {
       f.scale != null && f.scale !== 1 && h('p', { class: 'muted', text: `Вес направления ${plain(f.scale)}: оценка фактора ${whole(f.value)}.` }),
       chips('Тема', f.topic), chips('Близость', f.closeness_why), chips('Сила', f.strength_why), chips('Сдвиг', f.shift_why),
       f.sign_from === 'default' ? h('p', { class: 'muted', text: 'Знак: обычное направление для этого фактора.' })
-        : chips({ denial: 'Не случилось', mixed: 'Две части с разным знаком', lifted: 'Ограничение снято', mitigation: 'Попытка снять риск' }[f.sign_from] || 'Знак', f.sign_why),
+        : chips({ denial: 'Не случилось', mixed: 'Две части с разным знаком', lifted: 'Плохое снято', harm: 'Названы потери', mitigation: 'Попытка снять риск' }[f.sign_from] || 'Знак', f.sign_why),
       h('p', { class: 'muted', text: [f.why && `${f.why[0].toUpperCase()}${f.why.slice(1)}.`,
         f.half_life && `Влияние слабеет вдвое за ${plain(f.half_life)} ${plural(Math.ceil(f.half_life), DAYS)}.`].filter(Boolean).join(' ') }))),
     model && h('p', { class: 'muted', text: `Собственная модель: значимость ${fmt((model.p_relevant || 0) * 100, 0, false)}%, оценка ${fmt(model.impact, 1)}.`
@@ -176,7 +180,9 @@ function scoreBody(score, explanationTestid) {
   return [
     readingBlock(score.reading),
     effectsBlock(score),
-    block('Почему такая оценка', h('p', { 'data-testid': explanationTestid, text: score.explanation || 'Объяснение не сформировано.' })),
+    block('Почему такая оценка', h('p', { class: 'why', 'data-testid': 'summary', text: score.summary || score.explanation || 'Объяснение не сформировано.' }),
+      h('details', { class: 'steps' }, h('summary', { text: 'Как получена оценка, по шагам' }),
+        h('p', { 'data-testid': explanationTestid, text: score.explanation || 'Объяснение не сформировано.' }))),
     (trace.fired?.length || trace.model || trace.noise?.length) && block('Разбор по правилам', traceBlock(trace)),
     block('Категории риска', meters(score.categories, true)),
     score.chain?.length && block('Звенья производственной цепочки', pills(score.chain.map(c => c.label))),
@@ -189,7 +195,7 @@ function scoreBody(score, explanationTestid) {
 let overview = null;
 let reference = null;
 let chartWidth = 0;
-const OVERVIEW_BLOCKS = { hero: 6, chart: 8, contributions: 8, breakdown: 6, chain: 4, departments: 6, indicators: 4 };
+const OVERVIEW_BLOCKS = { hero: 6, brief: 4, chart: 8, contributions: 8, breakdown: 6, chain: 4, departments: 6, indicators: 4 };
 
 async function loadOverview(silent = false) {
   if (!overview && !silent) {
@@ -219,6 +225,7 @@ function renderOverview() {
   const focusKey = document.activeElement?.dataset?.fk;  // an auto-refresh must not drop keyboard focus
   renderHeader(overview);
   renderHero(overview);
+  renderBrief(overview);
   renderChart();
   renderContributions(overview);
   renderChain(overview);
@@ -243,6 +250,17 @@ function renderHeader(data) {
     data.counts && `новостей в базе: ${fmt(data.counts.news_total, 0, false)}`].filter(Boolean).join(' · ');
 }
 
+/** The picture in a minute: the state, the main reason, what is new, who looks first. A line about an event opens it. */
+function renderBrief(data) {
+  const lines = data.brief || [];
+  fill($('brief'), !lines.length ? empty('Пока нет данных, чтобы описать обстановку.')
+    : h('dl', { class: 'brief-list', 'data-testid': 'brief' }, lines.map(line => h('div', { 'data-key': line.key },
+      h('dt', { text: line.label }),
+      h('dd', null, line.id == null ? line.text
+        : h('button', { class: 'news-title', type: 'button', 'data-fk': `brief-${line.key}`, text: line.text,
+          onclick: e => openEvent(line.id, {}, e.currentTarget) })))))); 
+}
+
 function renderHero(data) {
   const ix = data.index, c = data.counts || {};
   const pos = (Math.max(-5, Math.min(5, ix.value)) + 5) * 10;  // percent along the −5…+5 scale
@@ -254,7 +272,8 @@ function renderHero(data) {
       h('strong', { class: 'hero-value', 'data-testid': 'index-value', text: fmt(ix.value, 1) }),
       h('div', { class: 'hero-status' },
         h('span', { class: `status ${ix.status.key}`, 'data-testid': 'index-status', text: ix.status.label }),
-        h('span', { class: 'hero-note', text: `Шкала от ${MINUS}5 до +5` }))),
+        h('span', { class: 'hero-note', 'data-testid': 'index-sides',
+          text: `Минусы ${fmt(ix.minus, 1)} · плюсы ${fmt(ix.plus, 1)} · шкала от ${MINUS}5 до +5` }))),
     h('div', { class: 'gauge', role: 'img', 'aria-label': `Положение индекса на шкале от ${MINUS}5 до +5: ${fmt(ix.value, 1)}` },
       h('i', { class: 'gauge-track' }),
       h('i', { class: `gauge-fill ${tone(ix.value, 1)}`, style: { left: `${Math.min(pos, 50)}%`, width: `${Math.abs(pos - 50)}%` } }),
@@ -477,12 +496,18 @@ async function loadFeed() {
   try {
     const data = await api(`/feed?${feedQuery()}`);
     if (seq !== feed.seq) return;
-    const items = [...data.items].sort((a, b) => b.critical - a.critical);  // critical first, the API order inside each group
-    feed.shown = items.length > 0;
+    const items = data.items.filter(ev => !ev.by_model);  // the API order: the strongest first
+    const background = data.items.filter(ev => ev.by_model);
+    feed.shown = data.items.length > 0;
     $('feed-count').textContent = !data.total ? 'Событий не найдено'
-      : `Найдено: ${count(data.total, EVENTS)}${data.total > items.length ? `, показаны первые ${items.length}` : ''}. Сначала самые сильные.`;
-    fill(box, items.length ? h('ol', { class: 'feed', 'data-testid': 'feed-list' }, items.map(feedItem))
-      : empty('По этим условиям событий нет. Измените период или снимите фильтры.'));
+      : `Найдено: ${count(data.total, EVENTS)}${data.news_total > data.total ? ` (${count(data.news_total, NEWS)})` : ''}`
+        + `${data.total > data.items.length ? `, показаны первые ${data.items.length}` : ''}. Сначала самые сильные.`;
+    fill(box, !data.items.length ? empty('По этим условиям событий нет. Измените период или снимите фильтры.') : [
+      items.length ? h('ol', { class: 'feed', 'data-testid': 'feed-list' }, items.map(feedItem)) : null,
+      background.length ? h('details', { class: 'feed-more', 'data-testid': 'feed-background', open: !items.length },
+        h('summary', { text: `Фон: ${count(background.length, EVENTS)} с оценкой по модели, не сильнее ±1` }),
+        h('p', { class: 'muted', text: 'Правила не нашли здесь канал влияния на компанию; собственная модель считает новость значимой. В индексе такие события весят мало.' }),
+        h('ol', { class: 'feed' }, background.map(feedItem))) : null]);
   } catch {
     if (seq !== feed.seq) return;
     feed.shown = false;
@@ -494,14 +519,17 @@ async function loadFeed() {
 
 function feedItem(ev) {
   const meta = [sourceName(ev.source, ev.origin), timeLabel(ev.published_at), ev.n_sources > 1 && `в ${ev.n_sources} источниках`];
-  return h('li', { class: `news${ev.critical ? ' critical' : ''}`, 'data-testid': 'feed-item', 'data-id': ev.id,
+  return h('li', { class: `news${ev.critical ? ' critical' : flagText(ev) ? ' serious' : ''}`, 'data-testid': 'feed-item', 'data-id': ev.id,
     onclick: e => { if (!e.target.closest('a')) openEvent(ev.id, ev, e.currentTarget.querySelector('.news-title')); } },
   badge(ev.impact),
   h('div', { class: 'news-head' },
-    ev.critical && h('span', { class: 'flag', text: 'Критическое событие' }),
+    flag(ev),
     h('h3', null, h('button', { class: 'news-title', type: 'button', 'data-fk': `ev-${ev.id}`, text: ev.title })),
-    h('p', { class: 'news-meta' }, meta.filter(Boolean).map(text => h('span', { text })), ev.by_model && h('span', { class: 'tag', text: 'по модели' }),
-      ev.kind && ev.kind.key !== 'event' && h('span', { class: 'tag', text: ev.kind.label }), ev.confirmed && h('span', { class: 'tag', text: 'подтверждено' }))),
+    h('p', { class: 'news-meta' }, ev.tone && h('span', { class: tone(ev.impact, 0), 'data-testid': 'feed-tone', text: ev.tone }),
+      meta.filter(Boolean).map(text => h('span', { text })), ev.by_model && h('span', { class: 'tag', text: 'по модели' }),
+      ev.more > 0 && h('span', { class: 'tag', 'data-testid': 'feed-more', text: `ещё ${count(ev.more, NEWS)} об этом` }),
+      ev.kind && ev.kind.key !== 'event' && h('span', { class: 'tag', text: ev.kind.label }), ev.confirmed && h('span', { class: 'tag', text: 'подтверждено' })),
+    ev.summary && !ev.by_model && h('p', { class: 'news-why', 'data-testid': 'feed-summary', text: ev.summary })),
   meters(ev.categories),
   hitDepartments(ev));
 }
@@ -542,7 +570,7 @@ function renderEvent(ev, hint) {
       h('p', { class: 'verdict-tone', text: `Тональность: ${ev.tone || 'не определена'}` }),
       h('p', { class: 'muted', text: [sourceName(ev.source, ev.origin), timeLabel(ev.published_at), ev.n_sources > 1 && `в ${ev.n_sources} источниках`,
         ev.by_model && 'по модели'].filter(Boolean).join(' · ') }))),
-    ev.critical && h('span', { class: 'flag', text: 'Критическое событие' }),
+    flag(ev),
     url ? h('a', { class: 'link', href: url, target: '_blank', rel: 'noopener' }, 'Открыть первоисточник', arrowIcon())
       : h('p', { class: 'muted', text: 'Событие добавлено вручную, ссылки на первоисточник нет.' }),
     contribution != null && block('Вклад в индекс сейчас', h('p', { class: 'now' },
@@ -601,7 +629,7 @@ function renderCheck() {
     h('p', { class: 'muted', text: check.payload.title })));
   fill($('check-out'), h('div', { class: `card result${score.relevant ? '' : ' calm'}`, 'data-testid': 'check-result' },
     h('p', { class: 'cap', text: 'Результат' }), verdict,
-    score.critical && h('span', { class: 'flag', text: 'Критическое событие' }),
+    flag(score),
     score.relevant ? [whatIf, checkActions(), scoreBody(score, 'check-explanation')] : [
       h('p', { 'data-testid': 'check-explanation', text: score.explanation || 'Факторы влияния на компанию не найдены.' }),
       score.trace?.noise?.length && traceBlock({ noise: score.trace.noise }), whatIf]));
@@ -695,8 +723,8 @@ function renderBatch() {
 /** The same table as `golden-radar score-file`: ";" and a BOM open cleanly in Excel with Russian settings. */
 function downloadBatch() {
   const cell = value => `"${String(value ?? '').replaceAll('"', '""')}"`;
-  const head = ['Заголовок', 'Тип материала', 'Тональность', ...CATS.map(c => c[2]), 'Влияние', 'Подразделения', 'Влияние по подразделениям', 'Объяснение'];
-  const rows = batch.result.items.map(i => [i.title, i.reading.kind.label, i.tone, ...CATS.map(c => i.categories[c[0]]), i.impact,
+  const head = ['Заголовок', 'Тип материала', 'Тональность', ...CATS.map(c => c[2]), 'Влияние', 'Объяснение', 'Подразделения', 'Влияние по подразделениям', 'Как получена оценка'];
+  const rows = batch.result.items.map(i => [i.title, i.reading.kind.label, i.tone, ...CATS.map(c => i.categories[c[0]]), i.impact, i.summary,
     i.departments.map(d => d.name).join(', '), i.effects.filter(e => e.score).map(e => `${e.name} (${fmt(e.score, 0)}): ${e.text}`).join(' '), i.explanation]);
   const blob = new Blob(['﻿' + [head, ...rows].map(r => r.map(cell).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const link = h('a', { href: URL.createObjectURL(blob), download: 'golden-radar-ocenka.csv' });
