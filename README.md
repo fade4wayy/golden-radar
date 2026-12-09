@@ -11,6 +11,8 @@
 Нужен Docker.
 
 ```bash
+git clone https://github.com/fade4wayy/golden-radar.git
+cd golden-radar
 docker compose up --build
 ```
 
