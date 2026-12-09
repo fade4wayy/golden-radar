@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "golden-radar",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": ["run", "golden-radar", "serve", "--port", "8030"],
+      "port": 8030
+    }
+  ]
+}

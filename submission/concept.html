@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Golden Radar. Концепция решения</title>
+<style>
+  /* Brand tokens copied from the Alliance Altyn design system (colors_and_type.css). */
+  @font-face {
+    font-family: "Onest";
+    src: url("../src/golden_radar/web/assets/Onest.ttf") format("truetype");
+    font-weight: 100 900;
+    font-style: normal;
+  }
+  :root {
+    --corp-yellow: #FCB018;
+    --corp-yellow-soft: #FFECC5;
+    --corp-orange: #FF760D;
+    --corp-black: #000000;
+    --corp-dark-gray: #333333;
+    --corp-gray: #646464;
+    --corp-gray-100: #F4F4F4;
+    --corp-norma: #00948D;
+    --corp-avariya: #E22D00;
+  }
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Onest", sans-serif;
+    font-size: 9.3pt;
+    line-height: 1.4;
+    color: var(--corp-black);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .sheet { width: 210mm; height: 297mm; padding: 10mm 13mm 9mm; display: flex; flex-direction: column; gap: 3.8mm; page-break-after: always; overflow: hidden; }
+  .sheet:last-child { page-break-after: auto; }
+
+  .band { background: var(--corp-yellow); border-radius: 7mm; padding: 5.5mm 7.5mm 6mm; display: flex; flex-direction: column; gap: 3.2mm; }
+  .band .row { display: flex; justify-content: space-between; align-items: center; }
+  .band img { height: 8.5mm; }
+  .band .meta { font-size: 7.6pt; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 500; }
+  h1 { margin: 0; font-size: 21pt; line-height: 1.08; font-weight: 400; letter-spacing: -0.01em; }
+  .lead { font-size: 10.6pt; line-height: 1.4; margin: 0; }
+
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; }
+  .tile { background: var(--corp-gray-100); border-radius: 5mm; padding: 3.6mm 4.5mm; display: flex; align-items: center; gap: 3.5mm; }
+  .tile b { font-size: 21pt; font-weight: 500; line-height: 1; white-space: nowrap; }
+  .tile span { font-size: 8.4pt; line-height: 1.3; color: var(--corp-dark-gray); }
+
+  .sec { display: flex; flex-direction: column; gap: 1.8mm; }
+  .cap { display: flex; align-items: center; gap: 2.5mm; font-size: 7.6pt; letter-spacing: 0.07em; text-transform: uppercase; font-weight: 500; color: var(--corp-orange); }
+  .cap::after { content: ""; flex: 1; height: 1px; background: #EAEAEA; }
+  h2 { margin: 0; font-size: 14pt; font-weight: 400; line-height: 1.12; }
+  ul { margin: 0; padding-left: 4.2mm; display: flex; flex-direction: column; gap: 1.1mm; }
+  li::marker { color: var(--corp-orange); }
+  p { margin: 0; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+  .box { background: var(--corp-gray-100); border-radius: 5mm; padding: 4mm 4.8mm; display: flex; flex-direction: column; gap: 1.8mm; }
+  .box.yellow { background: var(--corp-yellow-soft); }
+  .box h3 { margin: 0; font-size: 10.6pt; font-weight: 500; }
+  .formula { font-size: 8.6pt; background: #fff; border-radius: 3mm; padding: 2.2mm 3mm; line-height: 1.5; }
+  .weights { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.6mm; }
+  .weights div { background: #fff; border-radius: 3mm; padding: 1.8mm 1mm; text-align: center; font-size: 7.4pt; line-height: 1.25; color: var(--corp-dark-gray); }
+  .weights b { display: block; font-size: 12.5pt; font-weight: 500; color: var(--corp-black); }
+  .ex { display: flex; gap: 3mm; align-items: baseline; }
+  .neg { color: var(--corp-avariya); font-weight: 500; }
+  .pos { color: var(--corp-norma); font-weight: 500; }
+  .foot { margin-top: auto; background: var(--corp-black); color: #fff; border-radius: 5mm; padding: 4mm 5mm; display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; font-size: 8.6pt; line-height: 1.35; }
+  .foot b { display: block; font-weight: 500; color: var(--corp-yellow); font-size: 7.6pt; letter-spacing: 0.07em; text-transform: uppercase; margin-bottom: 1mm; }
+  .pageno { font-size: 7.4pt; color: var(--corp-gray); display: flex; justify-content: space-between; margin-top: auto; }
+  .foot + .pageno { margin-top: 0; }
+</style>
+</head>
+<body>
+
+<div class="sheet">
+  <div class="band">
+    <div class="row">
+      <img src="../src/golden_radar/web/assets/logo-mono-black.svg" alt="Альянс Алтын">
+      <span class="meta">Кейс-чемпионат · Дата-аналитика · Концепция решения</span>
+    </div>
+    <h1>Golden Radar: индекс влияния внешней среды на компанию</h1>
+    <p class="lead">Система сама собирает новости Кыргызстана и мира и внешние показатели, оценивает каждое событие с позиции «Альянс Алтын» и сводит оценки в один индекс от −5 до +5. Оценку ставит наш код: база знаний о компании, явные правила и собственная обученная модель. Внешний ИИ в контуре оценки не участвует, поэтому система работает и без него.</p>
+  </div>
+
+
+  <div class="sec">
+    <span class="cap">01 · Источники и сбор</span>
+    <h2>Откуда берутся новости и показатели</h2>
+    <ul>
+      <li><b style="font-weight:500">Новости.</b> Шесть лент каждые 10 минут: 24.kg, Kaktus.media, Tazabek, «Кабар», Sputnik Кыргызстан, «Азаттык». Архивы изданий дают историю для графика индекса и для обучения модели.</li>
+      <li><b style="font-weight:500">Показатели.</b> Цена золота (биржевые котировки), курс доллара к сому (Нацбанк КР), погода на площадке рудника и перевалах Отмок и Тоо-Ашуу (Open-Meteo), землетрясения в радиусе 500 км (USGS).</li>
+      <li>Каждый источник работает изолированно: сбой одного не останавливает остальные, а на экране видна давность данных.</li>
+      <li>Система читает статью целиком, а не только заголовок. Одно событие из разных лент склеивается в одно; ведомство в тексте или второе издание повышают уверенность, но не силу.</li>
+    </ul>
+  </div>
+
+  <div class="sec">
+    <span class="cap">02 · Отбор</span>
+    <h2>Как система решает, касается ли новость компании</h2>
+    <ul>
+      <li>База знаний описывает каналы, по которым внешний мир влияет на компанию: 26 факторов, от цены золота и закона о недрах до перевалов, электроснабжения и землетрясений.</li>
+      <li>У каждого фактора есть радиус действия: мир, страна, регион или площадка. Землетрясение в Японии не проходит, в Таласской области проходит, а цена золота проходит из любой точки мира. География компании задана справочником: Джеруй, Кара-Ой, Таласская область, перевалы.</li>
+      <li>Новость без факторов, совет и обзор получают ноль. Вторая линия отбора — собственная модель: она ловит события, описанные непривычными словами, и помечает их «по модели».</li>
+    </ul>
+  </div>
+
+  <div class="sec">
+    <span class="cap">03 · Оценка события и индекс</span>
+    <h2>Как ставится оценка и как считается индекс</h2>
+    <div class="cols">
+      <div class="box">
+        <h3>Событие</h3>
+        <div class="formula">уровень = база + близость + сила события</div>
+        <ul>
+          <li>Уровень от 0 до 5 привязан к шкале из условия: 3 — заметно для подразделений, 5 — может остановить работу.</li>
+          <li>Знак берётся из таблицы «фактор и направление»: рост цены золота — плюс, рост тарифа — минус, отрицание переворачивает знак.</li>
+          <li>На выходе: тон, пять категорий, влияние от −5 до +5 и балл по каждому подразделению: что у него меняется и что проверить.</li>
+        </ul>
+        <p>«Перевал закрыт на трое суток»: логистика <span class="neg">−3</span>, фабрика 0 (есть запас).</p>
+      </div>
+      <div class="box yellow">
+        <h3>Индекс</h3>
+        <div class="formula">индекс = Σ(вес × значение) / (5 + Σ весов)<br>вес = |значение|³ × вес категории × уверенность</div>
+        <ul>
+          <li>Значение события затухает: перевал — вдвое за 2 дня, происшествие — за 14, закон о недрах — за 45.</li>
+          <li>Показатели входят в ту же формулу со своим баллом от −5 до +5.</li>
+          <li>Новости об одном и том же входят в индекс один раз, как ситуация.</li>
+        </ul>
+        <div class="weights">
+          <div><b>25%</b>полити&shy;ческий</div>
+          <div><b>23%</b>эконо&shy;мический</div>
+          <div><b>22%</b>соци&shy;альный</div>
+          <div><b>17%</b>техноло&shy;гический</div>
+          <div><b>13%</b>природ&shy;ный</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pageno"><span>Golden Radar · концепция решения</span><span>1 / 2</span></div>
+</div>
+
+<div class="sheet">
+  <div class="sec">
+    <span class="cap">03 · Продолжение</span>
+    <h2>Почему такие веса и как ведёт себя индекс</h2>
+    <div class="cols">
+      <ul>
+        <li><b style="font-weight:500">Политический вес выше остальных:</b> у месторождения уже отзывали лицензию у прежнего инвестора в 2010 году, а решения властей действуют месяцами.</li>
+        <li><b style="font-weight:500">Экономический:</b> цена золота и налоги каждый день определяют выручку и платежи в бюджет.</li>
+        <li><b style="font-weight:500">Социальный:</b> в октябре 2020 года конфликт с жителями остановил работу на площадке.</li>
+        <li><b style="font-weight:500">Технологический и природный ниже:</b> сбои случаются чаще, но обычно устраняются за дни.</li>
+      </ul>
+      <ul>
+        <li>Одно свежее событие −5 даёт индекс <span class="neg">−4,6</span>: критическое видно сразу.</li>
+        <li>Поток мелких событий −1 не уводит индекс дальше <span class="neg">−0,5</span>: шум его не разгоняет.</li>
+        <li>Рост золота на два обычных недельных отклонения даёт <span class="pos">+3,2</span>.</li>
+        <li>Вклады складываются в индекс без остатка, поэтому разбор «из чего сложился» точен, а индекс пересчитывается на любую дату.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="sec">
+    <span class="cap">04 · Проверка качества</span>
+    <h2>Как мы проверяем, что оценки правильные</h2>
+    <div class="cols">
+      <ul>
+        <li><b style="font-weight:500">Эталон.</b> 200 новостей размечают вслепую два независимых агента, расхождения разбирает третий. Считаем согласие между разметчиками и выборочно проверяем эталон вручную.</li>
+        <li><b style="font-weight:500">Метрики на эталоне.</b> Точность и полнота отбора, знак, категории и влияние в пределах ±1, подразделения.</li>
+        <li><b style="font-weight:500">Примеры из условия</b> заложены обязательными тестами.</li>
+      </ul>
+      <ul>
+        <li><b style="font-weight:500">Проверки здравым смыслом без ИИ.</b> Замена Таласа на другую область должна снизить оценку, «закрыт» на «открыт» — сменить знак, повтор новости — не сдвинуть индекс.</li>
+        <li><b style="font-weight:500">Скептик и провокатор.</b> Один агент перепроверяет сильные события, не видя хода расчёта, другой пишет новости-ловушки. Каждая найденная ошибка становится тестом.</li>
+        <li><b style="font-weight:500">Прогон по прошлому:</b> октябрь 2020 года, январь 2026 года, рекорды золота, закрытия перевалов.</li>
+      </ul>
+    </div>
+    <p style="color:var(--corp-dark-gray)">Страница «Качество» в системе показывает метрики и список известных ошибок: где система ошибается и что мы исправим дальше.</p>
+  </div>
+
+  <div class="sec">
+    <span class="cap">05 · Экран руководителя</span>
+    <h2>Что увидит руководитель</h2>
+    <div class="cols">
+      <div class="box">
+        <h3>Картина дня</h3>
+        <ul>
+          <li>Индекс сейчас, изменение за сутки и неделю, график за 30 дней с отметками сильных событий.</li>
+          <li>«Из чего сложился»: вклады событий и показателей, разбивка по категориям и по горизонту — оперативное и стратегическое.</li>
+          <li>Карта давления по цепочке производства: лицензия, люди, снабжение, энергия, добыча, переработка, экология, продажа.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>Лента и действия</h3>
+        <ul>
+          <li>Лента отсортирована по силе влияния, события ±4 и ±5 выделены.</li>
+          <li>В карточке события: кого и как затрагивает, балл по подразделению, объяснение и первый шаг.</li>
+          <li>18 подразделений с собственной оценкой обстановки.</li>
+          <li>«Проверить новость»: вставить текст и получить оценку со следом правил.</li>
+          <li>Блок «картина дня» для корпоративного дайджеста.</li>
+        </ul>
+      </div>
+    </div>
+    <p style="color:var(--corp-dark-gray)">Интерфейс выполнен по дизайн-системе «Альянс Алтын»: жёлтый основной, оранжевый акцентный, сигнальные цвета «Норма» и «Авария» для плюса и минуса, шрифт Onest.</p>
+  </div>
+
+  <div class="foot">
+    <div><b>Свой код</b>Отбор, оценка события, объяснение и индекс. База знаний и веса лежат в конфигурации и меняются без правки кода.</div>
+    <div><b>Внешний ИИ</b>Размечает обучающую выборку и проверяет качество. Если он недоступен, оценки и индекс считаются как обычно.</div>
+    <div><b>Запуск</b>Одна команда по инструкции. Python, SQLite, обученная модель и снимок данных лежат в репозитории.</div>
+  </div>
+  <div class="pageno"><span>Golden Radar · концепция решения</span><span>2 / 2</span></div>
+</div>
+
+</body>
+</html>

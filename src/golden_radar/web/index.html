@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Golden Radar · Индекс влияния внешней среды</title>
+  <link rel="icon" href="assets/favicon-color.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/Onest.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Перейти к содержимому</a>
+<div class="page">
+
+  <header class="band">
+    <div class="band-row">
+      <div class="brand">
+        <img src="assets/logo-mono-black.svg" alt="Альянс Алтын" width="1500" height="573">
+        <div class="brand-text">
+          <h1>Golden Radar</h1>
+          <p>Индекс влияния внешней среды</p>
+        </div>
+      </div>
+      <div class="band-meta">
+        <span class="updated" id="updated" aria-live="polite">Загружаем данные</span>
+        <details class="sources" id="sources">
+          <summary><i class="dot" id="sources-dot"></i><span id="sources-label">Источники</span></summary>
+          <div class="sources-panel">
+            <p class="cap">Состояние источников</p>
+            <ul id="sources-list"></ul>
+          </div>
+        </details>
+      </div>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Разделы экрана" id="tabs">
+      <button class="tab" role="tab" type="button" id="tab-overview" data-testid="tab-overview" data-tab="overview" aria-controls="panel-overview" aria-selected="true">Картина дня</button>
+      <button class="tab" role="tab" type="button" id="tab-feed" data-testid="tab-feed" data-tab="feed" aria-controls="panel-feed" aria-selected="false" tabindex="-1">Лента</button>
+      <button class="tab" role="tab" type="button" id="tab-check" data-testid="tab-check" data-tab="check" aria-controls="panel-check" aria-selected="false" tabindex="-1">Проверить новость</button>
+      <button class="tab" role="tab" type="button" id="tab-quality" data-testid="tab-quality" data-tab="quality" aria-controls="panel-quality" aria-selected="false" tabindex="-1">Качество</button>
+    </div>
+  </header>
+
+  <div class="notice" id="notice" role="status" hidden>
+    <span id="notice-text"></span>
+    <button class="btn btn-small btn-dark" type="button" id="notice-retry">Повторить</button>
+  </div>
+
+  <main id="main">
+
+    <!-- 1. Picture of the day -->
+    <section class="panel" role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" tabindex="-1">
+      <div id="overview-error"></div>
+      <div class="overview" id="overview-grid">
+
+        <section class="card hero" aria-labelledby="hero-cap">
+          <p class="cap" id="hero-cap">Индекс сегодня</p>
+          <div class="hero-body" id="hero"></div>
+        </section>
+
+        <section class="card" aria-labelledby="chart-title">
+          <p class="cap">Динамика</p>
+          <h2 id="chart-title">Индекс за 30 дней</h2>
+          <div class="chart" id="chart"></div>
+          <p class="legend"><i class="legend-dot"></i>Кружок отмечает день с критическим событием. Нажмите на него, чтобы открыть событие.</p>
+        </section>
+
+        <section class="card wide" aria-labelledby="contrib-title">
+          <p class="cap">Состав индекса</p>
+          <h2 id="contrib-title">Из чего сложился индекс</h2>
+          <div class="split">
+            <div>
+              <h3 class="sub">Главные вклады</h3>
+              <div id="contributions"></div>
+            </div>
+            <div id="breakdown"></div>
+          </div>
+        </section>
+
+        <section class="card wide" aria-labelledby="chain-title">
+          <p class="cap">От лицензии до продажи</p>
+          <h2 id="chain-title">Карта давления на производственную цепочку</h2>
+          <div id="chain"></div>
+        </section>
+
+        <section class="card wide" aria-labelledby="deps-title">
+          <p class="cap">Кому смотреть</p>
+          <h2 id="deps-title">Подразделения</h2>
+          <div id="departments"></div>
+        </section>
+
+        <section class="card wide" aria-labelledby="ind-title">
+          <p class="cap">Данные без новостей</p>
+          <h2 id="ind-title">Внешние показатели</h2>
+          <div id="indicators"></div>
+        </section>
+
+        <section class="card wide digest" aria-labelledby="digest-title">
+          <p class="cap">Для рассылки</p>
+          <div class="digest-head">
+            <h2 id="digest-title">Блок для дайджеста</h2>
+            <button class="btn btn-dark" type="button" id="digest-copy" aria-live="polite" disabled>Скопировать</button>
+          </div>
+          <div id="digest"></div>
+        </section>
+
+      </div>
+    </section>
+
+    <!-- 2. Feed -->
+    <section class="panel" role="tabpanel" id="panel-feed" aria-labelledby="tab-feed" tabindex="-1" hidden>
+      <form class="card filters" id="feed-filters" aria-label="Фильтры ленты">
+        <fieldset class="seg" data-testid="feed-filter-days">
+          <legend>Период</legend>
+          <label><input type="radio" name="days" value="1"><span>Сутки</span></label>
+          <label><input type="radio" name="days" value="3"><span>3 дня</span></label>
+          <label><input type="radio" name="days" value="7" checked><span>7 дней</span></label>
+          <label><input type="radio" name="days" value="30"><span>30 дней</span></label>
+        </fieldset>
+        <label class="field"><span>Подразделение</span>
+          <select name="department" id="f-department" data-testid="feed-filter-department"><option value="">Все подразделения</option></select>
+        </label>
+        <label class="field"><span>Категория риска</span>
+          <select name="category" id="f-category" data-testid="feed-filter-category"><option value="">Все категории</option></select>
+        </label>
+        <label class="field"><span>Звено цепочки</span>
+          <select name="chain" id="f-chain" data-testid="feed-filter-chain"><option value="">Вся цепочка</option></select>
+        </label>
+        <label class="field"><span>Поиск по заголовку</span>
+          <input type="search" name="q" id="f-q" data-testid="feed-search" placeholder="Слово или фраза" autocomplete="off">
+        </label>
+      </form>
+      <div class="feed-bar">
+        <p class="feed-count" id="feed-count" role="status"></p>
+        <button class="btn btn-small btn-ghost" type="button" id="feed-reset" hidden>Сбросить фильтры</button>
+      </div>
+      <div id="feed"></div>
+    </section>
+
+    <!-- 3. Check a headline -->
+    <section class="panel" role="tabpanel" id="panel-check" aria-labelledby="tab-check" tabindex="-1" hidden>
+      <div class="check">
+        <div class="check-forms">
+        <form class="card check-form" id="check-form" data-testid="check-form">
+          <p class="cap">Проверка</p>
+          <h2>Проверить новость</h2>
+          <p class="muted">Система оценит любой заголовок по тем же правилам, что и ленту, и покажет каждое сработавшее правило.</p>
+          <label class="field"><span>Заголовок</span>
+            <input type="text" name="title" id="check-title" data-testid="check-title" required minlength="3" maxlength="500" autocomplete="off" placeholder="Заголовок новости">
+          </label>
+          <label class="field"><span>Текст, если есть</span>
+            <textarea name="text" id="check-text" rows="4" maxlength="20000"></textarea>
+          </label>
+          <div class="field-row">
+            <label class="field"><span>Источник</span>
+              <input type="text" name="source" id="check-source" maxlength="100" autocomplete="off">
+            </label>
+            <label class="field"><span>Дата и время, Бишкек</span>
+              <input type="datetime-local" name="published_at" id="check-date">
+            </label>
+          </div>
+          <button class="btn" type="submit" id="check-submit" data-testid="check-submit">Оценить</button>
+          <div class="samples">
+            <p class="sub" id="samples-title">Примеры заголовков</p>
+            <div class="samples-list" id="samples" role="group" aria-labelledby="samples-title"></div>
+          </div>
+        </form>
+        <form class="card check-form" id="batch-form" data-testid="batch-form">
+          <p class="cap">Список</p>
+          <h2>Проверить несколько новостей</h2>
+          <p class="muted">Один заголовок в строке, до 1000 строк. Система оценит каждый и посчитает индекс по этому списку. В ленту и общий индекс ничего не попадает.</p>
+          <label class="field"><span>Заголовки</span>
+            <textarea name="titles" id="batch-titles" data-testid="batch-titles" rows="6" required placeholder="Перевал Отмок закрыт из-за снегопада&#10;Цена золота обновила максимум"></textarea>
+          </label>
+          <button class="btn btn-dark" type="submit" id="batch-submit" data-testid="batch-submit">Оценить список</button>
+        </form>
+        </div>
+        <div id="check-out" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- 4. Quality -->
+    <section class="panel" role="tabpanel" id="panel-quality" aria-labelledby="tab-quality" tabindex="-1" hidden>
+      <div class="card">
+        <p class="cap">Проверка на размеченных данных</p>
+        <h2>Качество оценок</h2>
+        <div id="quality" data-testid="quality-root"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="foot">
+    <span>Альянс Алтын · Golden Radar</span>
+    <span id="foot-meta"></span>
+  </footer>
+</div>
+
+<dialog class="drawer" id="drawer" data-testid="event-drawer" aria-labelledby="drawer-title">
+  <div class="drawer-inner">
+    <header class="drawer-head">
+      <p class="cap">Карточка события</p>
+      <button class="icon-btn" type="button" id="drawer-close" aria-label="Закрыть карточку события">
+        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+    <div class="drawer-scroll">
+      <h2 id="drawer-title"></h2>
+      <div class="drawer-body" id="drawer-body"></div>
+    </div>
+  </div>
+</dialog>
+
+<noscript><p class="noscript">Для работы экрана нужен JavaScript.</p></noscript>
+</body>
+</html>

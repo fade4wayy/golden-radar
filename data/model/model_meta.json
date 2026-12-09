@@ -1,0 +1,17 @@
+{
+  "trained_at": "2026-12-09T09:04:49.801795+00:00",
+  "rows": 3637,
+  "relevant_rows": 671,
+  "paraphrase_rows": 840,
+  "holdout": {
+    "rows": 728,
+    "precision": 0.696,
+    "recall": 0.769,
+    "f1": 0.73,
+    "impact_mae_on_relevant": 0.56
+  },
+  "kind": {
+    "rows": 1200,
+    "accuracy": 0.657
+  }
+}

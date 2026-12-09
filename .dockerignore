@@ -1,0 +1,11 @@
+.venv
+.git
+__pycache__
+*.pyc
+.pytest_cache
+design-system
+submission
+tests
+data/radar.sqlite-wal
+data/radar.sqlite-shm
+data/radar.sqlite

@@ -1,0 +1,13 @@
+# docker compose up --build   ->   http://localhost:8000
+services:
+  radar:
+    build: .
+    ports:
+      - "${GOLDEN_RADAR_PORT:-8000}:8000"
+    volumes:
+      - radar-data:/app/data      # the database survives restarts
+    environment:
+      GOLDEN_RADAR_COLLECT: "1"   # "0" turns the collection off: the service works on the stored data
+    restart: unless-stopped
+volumes:
+  radar-data:

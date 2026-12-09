@@ -1,0 +1,141 @@
+# Index settings. All weights and thresholds of the index live here and can be changed without touching code.
+#
+#   value  = impact x 2^(-age / half_life)                       (an indicator: its score)
+#   weight = |value|^3 x category weight x confidence             (an indicator: |score|^3 x its weight)
+#   index  = sum(weight x value) / (anchor + sum(weight))
+#
+# The index is a weighted mean of everything that is still in force. `anchor` pulls it to zero when
+# little is happening; the cubic weight lets one critical event stand out and keeps a stream of
+# minor ones from pushing the index further than their own level.
+
+anchor: 5.0
+cutoff: 0.25               # an event leaves the index when its value falls below this
+within_driver_decay: 0.6   # 2nd strongest situation of the same driver weighs 0.6, 3rd 0.36, ...
+                           # inside one situation only the strongest event of each direction counts
+others_cap: 0.4             # side factors of the same direction never raise the level on their own
+others_share: 0.2          # impact of an event = lead driver + 0.2 x the other fired drivers
+
+# Shares of the five risk categories (sum to 1). The multiplier in the formula is share x 5.
+#   pol  0.25  the licence of this deposit was taken from a previous investor in 2010; state decisions last for months
+#   eco  0.23  gold price and taxes set revenue and budget payments every day
+#   soc  0.22  in October 2020 a conflict with residents stopped the site; protests in Talas broke a sale in 2013
+#   tech 0.17  failures are frequent but usually fixed within days (pass, power, equipment)
+#   nat  0.13  the site is designed for a mountain climate; events are seasonal and short
+category_shares:
+  pol: 0.25
+  eco: 0.23
+  soc: 0.22
+  tech: 0.17
+  nat: 0.13
+
+confidence:
+  single_source: 0.7
+  per_extra_source: 0.1
+  model_disagrees: -0.2
+  by_model: 0.5
+  official: 0.9             # an official body is quoted in the headline or the lead
+  unconfirmed_scale: 0.5    # the article was read: one outlet, nobody official quoted
+
+# Events with |impact| at or above this are highlighted as the first to look at.
+critical: 4
+
+# Contributions of drivers with a half-life up to this many days are "operational", the rest "strategic".
+horizon_days: 7
+
+# Verbal status of the index value (lower bound inclusive).
+status:
+  - {from: -5.0, to: -3.0, key: critical,  label: Критическая обстановка}
+  - {from: -3.0, to: -1.0, key: attention, label: Требует внимания}
+  - {from: -1.0, to: 1.0,  key: neutral,   label: Нейтральная обстановка}
+  - {from: 1.0,  to: 3.0,  key: good,      label: Благоприятная обстановка}
+  - {from: 3.0,  to: 5.01, key: very_good, label: Очень благоприятная обстановка}
+
+# External indicators. Each gives a score from -5 to +5 and enters the same formula with its own weight.
+# An indicator and the news of the same driver are not counted twice: only the stronger one stays.
+indicators:
+  gold:
+    name: Цена золота
+    unit: $ за унцию
+    driver: gold_price
+    weight: 1.0
+    # score = 2 x (7-day change / usual 7-day deviation over a year): two usual deviations give +-4
+    z_multiplier: 2.0
+    sign: 1
+    stale_days: 4
+  fx:
+    name: Курс доллара к сому
+    unit: сом за $
+    driver: fx_usd
+    weight: 0.4          # a weak plus: revenue in dollars grows in soms, imports get dearer
+    z_multiplier: 2.0
+    min_deviation: 0.005 # the official rate is almost flat: moves under 0.5% a week are not a signal
+    sign: 1
+    stale_days: 4
+  weather:
+    name: Погода на площадке и перевалах
+    unit: ""
+    driver: weather_hazard
+    weight: 0.6
+    stale_days: 2
+    # worst location of the day decides; only a minus
+    snowfall_cm: [[40, -4], [25, -3], [10, -2], [5, -1]]
+    wind_gust_kmh: [[90, -3], [70, -2], [55, -1]]
+    temp_min_c: [[-35, -3], [-30, -2], [-25, -1]]
+  quake:
+    name: Землетрясения рядом с рудником
+    unit: ""
+    driver: earthquake
+    weight: 0.8
+    stale_days: 3
+    half_life: 5
+    # [min magnitude, max distance km, score]; first matching row wins
+    table:
+      - [6.5, 150, -5]
+      - [5.5, 100, -4]
+      - [6.5, 300, -4]
+      - [5.0, 100, -3]
+      - [5.5, 300, -3]
+      - [4.5, 100, -2]
+      - [5.0, 300, -2]
+      - [6.0, 500, -2]
+      - [4.0, 100, -1]
+      - [5.0, 500, -1]
+
+# Reading the article: which news get their full text fetched.
+articles:
+  model_min: 0.15     # the headline names a factor, or the model gives at least this chance of relevance
+  per_round: 40       # at most this many pages per collection round
+
+# Situations: a run of events of one factor about one place (situations.py).
+situations:
+  gap_days: 5      # the next event of the run comes no later than this after the previous one
+  min_common: 2    # and shares at least this many word stems with one of the recent headlines of the run
+  recent_headlines: 8
+  generic_stems: [кыргы, бишке, стран, респу, облас, район, город, года, году, декаб, ноябр, октяб, январ, новый, новые,
+                  новых, после, будет, будут, может, могут, стало, стали, более, менее, почти, свыше, около, сомов, сомах,
+                  милли, тысяч, проце, глава, главы, минис, кабми, прези, депут, сообщ, заяви, расск, назва, жител, людей,
+                  время, этого, этом, также, через, между, первы, второ, перед, из за]
+  fresh_days: 2    # the strongest event is this recent: the situation is new or growing
+  quiet_days: 3    # no scored news for this long: the situation is easing
+  face_share: 0.8  # the headline shown for a situation is chosen among events at least this strong relative to its strongest
+
+# Effect on departments: impact x the department's share (config/effects.yaml).
+effects:
+  default_share: 0.5   # a department the factor names but effects.yaml does not describe
+  listed_share: 0.65   # departments listed for a news item: those that get at least this part of the strongest effect
+                       # (320 training news labelled with departments: overlap 0,63 at 0,6-0,7 against 0,56 at 0,5)
+  side_share: 0.8      # a side factor of the same event adds only departments with at least this share
+
+# Own model as the second opinion, and the weight of a lifted restriction.
+model_pass: 0.7      # rules silent, model at least this sure -> the item passes "by model"
+                     # chosen on a held-out fifth of the training labels: precision 0.74, recall 0.74
+model_doubt: 0.2     # rules fired, model at most this sure -> confidence is lowered
+model_cap: 1         # a "by model" score is never stronger than this: the model sees the topic, not the strength
+model_cap_categories: 2   # and its risk categories are never higher than this
+model_departments:   # departments of a "by model" score, by its strongest category
+  eco: [8]
+  pol: [12, 18]
+  soc: [12, 9]
+  tech: [3, 17]
+  nat: [10, 17]
+lifted_scale: 0.5    # a lifted restriction is a return to normal: half of what the restriction cost

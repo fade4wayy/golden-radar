@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+.DS_Store
+# The database is rebuilt by `golden-radar init` from data/archive (15 seconds)
+*.sqlite-wal
+*.sqlite-shm
+*_test.sqlite
+# the organizers' design-system archive (30 MB); needed tokens, font and logos are copied into src/golden_radar/web/assets
+design-system/
+data/radar.sqlite
+data/labels/in/
+# the team's working brief: local notes, not part of the product
+CASE_BRIEF.md
